@@ -1,0 +1,46 @@
+# Development files
+tests/
+examples/
+.github/
+.git/
+scripts/
+
+# Config files
+.eslintrc.json
+.gitignore
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# Dependencies
+node_modules/
+
+# Build artifacts
+dist/
+build/
+coverage/
+.nyc_output/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Documentation sources (keep README.md)
+docs/
+*.md
+!README.md
+
+# Package lock (users should generate their own)
+package-lock.json

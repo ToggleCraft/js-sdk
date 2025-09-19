@@ -225,59 +225,6 @@ describe('WebSocketConnection', () => {
     });
   });
 
-  describe('Heartbeat Mechanism', () => {
-    it('should send heartbeats when subscribed', async() => {
-      connection = new WebSocketConnection({
-        url: 'ws://test.example.com/cable',
-        projectKey: 'test-project',
-        environmentKey: 'test-env',
-        ...mockCallbacks
-      });
-
-      await connection.connect();
-
-      // Subscribe first
-      connection.ws.simulateMessage({ type: 'welcome' });
-      connection.ws.simulateMessage({ type: 'confirm_subscription' });
-
-      // Clear previous messages
-      connection.ws.sentMessages = [];
-
-      // Send heartbeat
-      connection.sendHeartbeat();
-
-      const sentMessages = connection.ws.sentMessages.map(m => JSON.parse(m));
-      const heartbeatMsg = sentMessages.find(m => {
-        if (m.command === 'message' && m.data) {
-          const data = JSON.parse(m.data);
-          return data.action === 'heartbeat';
-        }
-        return false;
-      });
-
-      assert.ok(heartbeatMsg);
-    });
-
-    it('should not send heartbeat when not subscribed', async() => {
-      connection = new WebSocketConnection({
-        url: 'ws://test.example.com/cable',
-        projectKey: 'test-project',
-        environmentKey: 'test-env',
-        ...mockCallbacks
-      });
-
-      await connection.connect();
-
-      // Clear any initial messages
-      connection.ws.sentMessages = [];
-
-      // Try to send heartbeat without subscription
-      connection.sendHeartbeat();
-
-      assert.strictEqual(connection.ws.sentMessages.length, 0);
-    });
-  });
-
   describe('Reconnection Logic', () => {
     // Skipping automatic reconnection test - difficult to test with mock WebSocket
     // The reconnection logic is tested in integration tests

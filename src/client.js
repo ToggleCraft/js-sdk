@@ -65,7 +65,6 @@ export class ToggleCraftClient {
       reconnectInterval: this.config.reconnectInterval,
       maxReconnectInterval: this.config.maxReconnectInterval,
       maxReconnectAttempts: this.config.maxReconnectAttempts,
-      heartbeatInterval: this.config.heartbeatInterval,
       debug: this.config.debug,
       onMessage: this.handleFlagsUpdate.bind(this),
       onConnect: this.handleConnect.bind(this),

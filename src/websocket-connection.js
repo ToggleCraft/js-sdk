@@ -28,7 +28,6 @@ export class WebSocketConnection {
     this.maxReconnectInterval = options.maxReconnectInterval || 30000;
     this.maxReconnectAttempts = options.maxReconnectAttempts || 10;
     this.debug = options.debug || false;
-    this.heartbeatInterval = options.heartbeatInterval || 30000;
 
     // Callbacks
     this.onMessage = options.onMessage || (() => {});
@@ -42,7 +41,6 @@ export class WebSocketConnection {
     this.subscribed = false;
     this.reconnectAttempts = 0;
     this.reconnectTimer = null;
-    this.heartbeatTimer = null;
     this.shouldReconnect = true;
     this.channelIdentifier = JSON.stringify({
       channel: 'FlagsChannel',
@@ -108,7 +106,6 @@ export class WebSocketConnection {
           this.reconnectAttempts = 0;
           this.reconnectInterval = 1000;
           this.onConnect();
-          this.startHeartbeat();
           resolve();
         };
 
@@ -198,59 +195,12 @@ export class WebSocketConnection {
   }
 
   /**
-   * Send a heartbeat message
-   * @private
-   */
-  sendHeartbeat() {
-    if (!this.ws || this.ws.readyState !== 1 || !this.subscribed) {
-      return;
-    }
-
-    const heartbeatMessage = {
-      command: 'message',
-      identifier: this.channelIdentifier,
-      data: JSON.stringify({ action: 'heartbeat' })
-    };
-
-    try {
-      this.ws.send(JSON.stringify(heartbeatMessage));
-      this.log('Heartbeat sent');
-    } catch (error) {
-      this.log('Failed to send heartbeat:', error);
-    }
-  }
-
-  /**
-   * Start the heartbeat timer
-   * @private
-   */
-  startHeartbeat() {
-    this.stopHeartbeat();
-    // Send heartbeat at configured interval
-    this.heartbeatTimer = setInterval(() => {
-      this.sendHeartbeat();
-    }, this.heartbeatInterval);
-  }
-
-  /**
-   * Stop the heartbeat timer
-   * @private
-   */
-  stopHeartbeat() {
-    if (this.heartbeatTimer) {
-      clearInterval(this.heartbeatTimer);
-      this.heartbeatTimer = null;
-    }
-  }
-
-  /**
    * Handle disconnection
    * @private
    */
   handleDisconnection() {
     this.connected = false;
     this.subscribed = false;
-    this.stopHeartbeat();
     this.onDisconnect();
 
     if (this.shouldReconnect) {
@@ -295,8 +245,6 @@ export class WebSocketConnection {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
     }
-
-    this.stopHeartbeat();
 
     if (this.ws) {
       this.ws.close();
