@@ -258,7 +258,7 @@ describe('Edge Cases and Error Scenarios', () => {
       assert.strictEqual(cache.get('key-5000'), 'value-5000');
     });
 
-    it('should handle simultaneous expiration', async () => {
+    it('should handle simultaneous expiration', async() => {
       cache = new Cache({ ttl: 50 });
 
       // Add multiple items at once
@@ -293,7 +293,7 @@ describe('Edge Cases and Error Scenarios', () => {
   });
 
   describe('Race Conditions', () => {
-    it('should handle rapid flag updates', async () => {
+    it('should handle rapid flag updates', async() => {
       const evaluator = new Evaluator();
       let updateCount = 0;
 
@@ -325,7 +325,7 @@ describe('Edge Cases and Error Scenarios', () => {
       assert.ok(results.some(r => r === false));
     });
 
-    it('should handle concurrent cache operations', async () => {
+    it('should handle concurrent cache operations', async() => {
       const cache = new Cache();
       const promises = [];
 
@@ -530,13 +530,17 @@ describe('Edge Cases and Error Scenarios', () => {
             this.readyState = 0;
             setTimeout(() => {
               this.readyState = 1;
-              if (this.onopen) this.onopen();
+              if (this.onopen) {
+                this.onopen();
+              }
             }, 10);
           }
           send() {}
           close() {
             this.readyState = 3;
-            if (this.onclose) this.onclose({ code: 1000 });
+            if (this.onclose) {
+              this.onclose({ code: 1000 });
+            }
           }
         }
       };
@@ -549,7 +553,7 @@ describe('Edge Cases and Error Scenarios', () => {
       delete global.window;
     });
 
-    it('should handle WebSocket not available', async () => {
+    it('should handle WebSocket not available', async() => {
       delete global.window;
 
       client = new ToggleCraftClient({
@@ -561,7 +565,7 @@ describe('Edge Cases and Error Scenarios', () => {
       await assert.rejects(client.connect(), /WebSocket not supported/);
     });
 
-    it('should handle multiple rapid connect/disconnect cycles', async () => {
+    it('should handle multiple rapid connect/disconnect cycles', async() => {
       client = new ToggleCraftClient({
         websocketUrl: 'ws://test',
         projectKey: 'test',

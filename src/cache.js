@@ -56,7 +56,9 @@ class LocalStorageAdapter {
   }
 
   get(key) {
-    if (!this.available) return undefined;
+    if (!this.available) {
+      return undefined;
+    }
     try {
       const item = localStorage.getItem(this.prefix + key);
       return item ? JSON.parse(item) : undefined;
@@ -66,7 +68,9 @@ class LocalStorageAdapter {
   }
 
   set(key, value) {
-    if (!this.available) return;
+    if (!this.available) {
+      return;
+    }
     try {
       localStorage.setItem(this.prefix + key, JSON.stringify(value));
     } catch (e) {
@@ -76,7 +80,9 @@ class LocalStorageAdapter {
   }
 
   delete(key) {
-    if (!this.available) return false;
+    if (!this.available) {
+      return false;
+    }
     try {
       localStorage.removeItem(this.prefix + key);
       return true;
@@ -86,7 +92,9 @@ class LocalStorageAdapter {
   }
 
   clear() {
-    if (!this.available) return;
+    if (!this.available) {
+      return;
+    }
     const keysToRemove = [];
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
@@ -98,12 +106,16 @@ class LocalStorageAdapter {
   }
 
   has(key) {
-    if (!this.available) return false;
+    if (!this.available) {
+      return false;
+    }
     return localStorage.getItem(this.prefix + key) !== null;
   }
 
   keys() {
-    if (!this.available) return [];
+    if (!this.available) {
+      return [];
+    }
     const keys = [];
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
@@ -151,7 +163,9 @@ export class Cache {
    */
   get(key) {
     const entry = this.adapter.get(key);
-    if (!entry) return undefined;
+    if (!entry) {
+      return undefined;
+    }
 
     // Check if expired
     if (this.isExpired(entry)) {
@@ -200,7 +214,9 @@ export class Cache {
    */
   has(key) {
     const entry = this.adapter.get(key);
-    if (!entry) return false;
+    if (!entry) {
+      return false;
+    }
 
     if (this.isExpired(entry)) {
       this.adapter.delete(key);
@@ -249,7 +265,9 @@ export class Cache {
    * @returns {boolean}
    */
   isExpired(entry) {
-    if (!entry.timestamp || !entry.ttl) return false;
+    if (!entry.timestamp || !entry.ttl) {
+      return false;
+    }
     return Date.now() - entry.timestamp > entry.ttl;
   }
 

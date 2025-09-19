@@ -144,34 +144,34 @@ export class WebSocketConnection {
       this.log('Received message:', message);
 
       switch (message.type) {
-        case 'welcome':
-          this.log('Welcome message received, subscribing to channel');
-          this.subscribe();
-          break;
+      case 'welcome':
+        this.log('Welcome message received, subscribing to channel');
+        this.subscribe();
+        break;
 
-        case 'confirm_subscription':
-          this.log('Subscription confirmed');
-          this.subscribed = true;
-          break;
+      case 'confirm_subscription':
+        this.log('Subscription confirmed');
+        this.subscribed = true;
+        break;
 
-        case 'reject_subscription':
-          this.log('Subscription rejected');
-          this.subscribed = false;
-          this.onError(new Error('Subscription rejected - check your project and environment keys'));
-          break;
+      case 'reject_subscription':
+        this.log('Subscription rejected');
+        this.subscribed = false;
+        this.onError(new Error('Subscription rejected - check your project and environment keys'));
+        break;
 
-        case 'ping':
-          this.log('Ping received');
-          break;
+      case 'ping':
+        this.log('Ping received');
+        break;
 
-        default:
-          // Data message with flags payload
-          if (message.message) {
-            this.onMessage(message.message);
-          } else if (message.identifier === this.channelIdentifier) {
-            // Some ActionCable implementations send data differently
-            this.onMessage(message);
-          }
+      default:
+        // Data message with flags payload
+        if (message.message) {
+          this.onMessage(message.message);
+        } else if (message.identifier === this.channelIdentifier) {
+          // Some ActionCable implementations send data differently
+          this.onMessage(message);
+        }
       }
     } catch (error) {
       this.log('Failed to parse message:', error);

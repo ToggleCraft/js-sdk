@@ -97,7 +97,9 @@ export class Evaluator {
     // Use weighted distribution if weights are defined
     if (flag.weights && Object.keys(flag.weights).length > 0) {
       const variant = this.selectVariantByWeight(flagKey, flag.weights, context);
-      if (variant) return variant;
+      if (variant) {
+        return variant;
+      }
     }
 
     // Return default variant
@@ -141,8 +143,12 @@ export class Evaluator {
 
     // Check percentage rollout
     const percentage = flag.percentage || 0;
-    if (percentage <= 0) return false;
-    if (percentage >= 100) return true;
+    if (percentage <= 0) {
+      return false;
+    }
+    if (percentage >= 100) {
+      return true;
+    }
 
     // Use consistent hashing based on user ID or a random value
     const userId = context?.user?.id || context?.user?.email || Math.random().toString();
@@ -242,7 +248,9 @@ export class Evaluator {
       variants.push({ variant, weight });
     }
 
-    if (totalWeight === 0) return null;
+    if (totalWeight === 0) {
+      return null;
+    }
 
     // Use consistent hashing
     const userId = context?.user?.id || context?.user?.email || Math.random().toString();
@@ -286,7 +294,9 @@ export class Evaluator {
    */
   getFlagMetadata(flagKey) {
     const flag = this.flags[flagKey];
-    if (!flag) return null;
+    if (!flag) {
+      return null;
+    }
 
     return {
       type: flag.type,
@@ -310,18 +320,20 @@ export class Evaluator {
    */
   evaluate(flagKey, context = {}, defaultValue = false) {
     const flag = this.flags[flagKey];
-    if (!flag) return defaultValue;
+    if (!flag) {
+      return defaultValue;
+    }
 
     switch (flag.type) {
-      case 'boolean':
-        return this.evaluateBoolean(flagKey, context, defaultValue);
-      case 'multivariate':
-        return this.evaluateMultivariate(flagKey, context, defaultValue);
-      case 'percentage':
-        return this.evaluatePercentage(flagKey, context, defaultValue);
-      default:
-        console.warn(`Unknown flag type: ${flag.type}`);
-        return defaultValue;
+    case 'boolean':
+      return this.evaluateBoolean(flagKey, context, defaultValue);
+    case 'multivariate':
+      return this.evaluateMultivariate(flagKey, context, defaultValue);
+    case 'percentage':
+      return this.evaluatePercentage(flagKey, context, defaultValue);
+    default:
+      console.warn(`Unknown flag type: ${flag.type}`);
+      return defaultValue;
     }
   }
 }

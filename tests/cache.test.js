@@ -55,7 +55,7 @@ describe('Cache', () => {
       assert.strictEqual(cache.has('non-existent'), false);
     });
 
-    it('should handle TTL expiration', async () => {
+    it('should handle TTL expiration', async() => {
       cache.set('test-key', 'test-value', 50); // 50ms TTL
       assert.strictEqual(cache.get('test-key'), 'test-value');
 
@@ -91,7 +91,7 @@ describe('Cache', () => {
       assert.deepStrictEqual(retrieved, complexObject);
     });
 
-    it('should cleanup expired entries', async () => {
+    it('should cleanup expired entries', async() => {
       cache.set('short-lived', 'value', 50);
       cache.set('long-lived', 'value', 5000);
 
@@ -124,7 +124,7 @@ describe('Cache', () => {
       cache.destroy();
     });
 
-    it('should override TTL per item', async () => {
+    it('should override TTL per item', async() => {
       const cache = new Cache({ ttl: 5000 }); // 5 second default
 
       cache.set('short', 'value1', 50); // 50ms override

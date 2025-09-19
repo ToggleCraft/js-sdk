@@ -24,13 +24,17 @@ export function hashKey(key) {
  * @returns {*} The value at the path or undefined
  */
 export function getNestedProperty(obj, path) {
-  if (!obj || !path) return undefined;
+  if (!obj || !path) {
+    return undefined;
+  }
 
   const keys = path.split('.');
   let current = obj;
 
   for (const key of keys) {
-    if (current === null || current === undefined) return undefined;
+    if (current === null || current === undefined) {
+      return undefined;
+    }
     current = current[key];
   }
 
@@ -51,8 +55,12 @@ export function compareSemver(version1, version2) {
     const part1 = parts1[i] || 0;
     const part2 = parts2[i] || 0;
 
-    if (part1 > part2) return 1;
-    if (part1 < part2) return -1;
+    if (part1 > part2) {
+      return 1;
+    }
+    if (part1 < part2) {
+      return -1;
+    }
   }
 
   return 0;
@@ -75,72 +83,73 @@ export function evaluateOperator(attributeValue, operator, conditionValues) {
   const valueStr = String(firstValue).toLowerCase();
 
   switch (operator) {
-    case 'equals':
-      return attributeStr === valueStr;
+  case 'equals':
+    return attributeStr === valueStr;
 
-    case 'not_equals':
-      return attributeStr !== valueStr;
+  case 'not_equals':
+    return attributeStr !== valueStr;
 
-    case 'contains':
-      return attributeStr.includes(valueStr);
+  case 'contains':
+    return attributeStr.includes(valueStr);
 
-    case 'not_contains':
-      return !attributeStr.includes(valueStr);
+  case 'not_contains':
+    return !attributeStr.includes(valueStr);
 
-    case 'starts_with':
-      return attributeStr.startsWith(valueStr);
+  case 'starts_with':
+    return attributeStr.startsWith(valueStr);
 
-    case 'ends_with':
-      return attributeStr.endsWith(valueStr);
+  case 'ends_with':
+    return attributeStr.endsWith(valueStr);
 
-    case 'in':
-      return conditionValues.some(v => String(v).toLowerCase() === attributeStr);
+  case 'in':
+    return conditionValues.some(v => String(v).toLowerCase() === attributeStr);
 
-    case 'not_in':
-      return !conditionValues.some(v => String(v).toLowerCase() === attributeStr);
+  case 'not_in':
+    return !conditionValues.some(v => String(v).toLowerCase() === attributeStr);
 
-    case 'gt':
-      return Number(attributeValue) > Number(firstValue);
+  case 'gt':
+    return Number(attributeValue) > Number(firstValue);
 
-    case 'gte':
-      return Number(attributeValue) >= Number(firstValue);
+  case 'gte':
+    return Number(attributeValue) >= Number(firstValue);
 
-    case 'lt':
-      return Number(attributeValue) < Number(firstValue);
+  case 'lt':
+    return Number(attributeValue) < Number(firstValue);
 
-    case 'lte':
-      return Number(attributeValue) <= Number(firstValue);
+  case 'lte':
+    return Number(attributeValue) <= Number(firstValue);
 
-    case 'between':
-      const num = Number(attributeValue);
-      return num >= Number(conditionValues[0]) && num <= Number(conditionValues[1]);
+  case 'between': {
+    const num = Number(attributeValue);
+    return num >= Number(conditionValues[0]) && num <= Number(conditionValues[1]);
+  }
 
-    case 'regex':
-      try {
-        const regex = new RegExp(firstValue);
-        return regex.test(String(attributeValue));
-      } catch {
-        return false;
-      }
-
-    case 'semver_eq':
-      return compareSemver(String(attributeValue), firstValue) === 0;
-
-    case 'semver_gt':
-      return compareSemver(String(attributeValue), firstValue) > 0;
-
-    case 'semver_gte':
-      return compareSemver(String(attributeValue), firstValue) >= 0;
-
-    case 'semver_lt':
-      return compareSemver(String(attributeValue), firstValue) < 0;
-
-    case 'semver_lte':
-      return compareSemver(String(attributeValue), firstValue) <= 0;
-
-    default:
-      console.warn(`Unknown operator: ${operator}`);
+  case 'regex':
+    try {
+      const regex = new RegExp(firstValue);
+      return regex.test(String(attributeValue));
+    } catch {
       return false;
+    }
+
+  case 'semver_eq':
+    return compareSemver(String(attributeValue), firstValue) === 0;
+
+  case 'semver_gt':
+    return compareSemver(String(attributeValue), firstValue) > 0;
+
+  case 'semver_gte':
+    return compareSemver(String(attributeValue), firstValue) >= 0;
+
+  case 'semver_lt':
+    return compareSemver(String(attributeValue), firstValue) < 0;
+
+  case 'semver_lte':
+    return compareSemver(String(attributeValue), firstValue) <= 0;
+
+  default:
+    console.warn(`Unknown operator: ${operator}`);
+    return false;
   }
 }
 

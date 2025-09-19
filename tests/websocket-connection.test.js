@@ -18,7 +18,9 @@ class MockWebSocket {
     // Simulate connection after a short delay
     setTimeout(() => {
       this.readyState = 1; // OPEN
-      if (this.onopen) this.onopen();
+      if (this.onopen) {
+        this.onopen();
+      }
     }, 10);
   }
 
@@ -28,7 +30,9 @@ class MockWebSocket {
 
   close() {
     this.readyState = 3; // CLOSED
-    if (this.onclose) this.onclose({ code: 1000, reason: 'Normal closure' });
+    if (this.onclose) {
+      this.onclose({ code: 1000, reason: 'Normal closure' });
+    }
   }
 
   // Simulate receiving a message
@@ -86,7 +90,7 @@ describe('WebSocketConnection', () => {
   });
 
   describe('Connection Management', () => {
-    it('should connect to WebSocket server', async () => {
+    it('should connect to WebSocket server', async() => {
       connection = new WebSocketConnection({
         url: 'ws://test.example.com/cable',
         projectKey: 'test-project',
@@ -100,7 +104,7 @@ describe('WebSocketConnection', () => {
       assert.strictEqual(mockCallbacks.onConnect.mock.calls.length, 1);
     });
 
-    it('should handle connection errors', async () => {
+    it('should handle connection errors', async() => {
       connection = new WebSocketConnection({
         url: 'ws://test.example.com/cable',
         projectKey: 'test-project',
@@ -119,7 +123,7 @@ describe('WebSocketConnection', () => {
       assert.strictEqual(mockCallbacks.onError.mock.calls.length, 1);
     });
 
-    it('should disconnect properly', async () => {
+    it('should disconnect properly', async() => {
       connection = new WebSocketConnection({
         url: 'ws://test.example.com/cable',
         projectKey: 'test-project',
@@ -136,7 +140,7 @@ describe('WebSocketConnection', () => {
   });
 
   describe('ActionCable Protocol', () => {
-    it('should subscribe after welcome message', async () => {
+    it('should subscribe after welcome message', async() => {
       connection = new WebSocketConnection({
         url: 'ws://test.example.com/cable',
         projectKey: 'test-project',
@@ -162,7 +166,7 @@ describe('WebSocketConnection', () => {
       assert.strictEqual(identifier.environment_key, 'test-env');
     });
 
-    it('should handle subscription confirmation', async () => {
+    it('should handle subscription confirmation', async() => {
       connection = new WebSocketConnection({
         url: 'ws://test.example.com/cable',
         projectKey: 'test-project',
@@ -178,7 +182,7 @@ describe('WebSocketConnection', () => {
       assert.strictEqual(connection.subscribed, true);
     });
 
-    it('should handle subscription rejection', async () => {
+    it('should handle subscription rejection', async() => {
       connection = new WebSocketConnection({
         url: 'ws://test.example.com/cable',
         projectKey: 'test-project',
@@ -195,7 +199,7 @@ describe('WebSocketConnection', () => {
       assert.ok(mockCallbacks.onError.mock.calls[0].arguments[0].message.includes('rejected'));
     });
 
-    it('should handle flag data messages', async () => {
+    it('should handle flag data messages', async() => {
       connection = new WebSocketConnection({
         url: 'ws://test.example.com/cable',
         projectKey: 'test-project',
@@ -222,7 +226,7 @@ describe('WebSocketConnection', () => {
   });
 
   describe('Heartbeat Mechanism', () => {
-    it('should send heartbeats when subscribed', async () => {
+    it('should send heartbeats when subscribed', async() => {
       connection = new WebSocketConnection({
         url: 'ws://test.example.com/cable',
         projectKey: 'test-project',
@@ -254,7 +258,7 @@ describe('WebSocketConnection', () => {
       assert.ok(heartbeatMsg);
     });
 
-    it('should not send heartbeat when not subscribed', async () => {
+    it('should not send heartbeat when not subscribed', async() => {
       connection = new WebSocketConnection({
         url: 'ws://test.example.com/cable',
         projectKey: 'test-project',
@@ -278,7 +282,7 @@ describe('WebSocketConnection', () => {
     // Skipping automatic reconnection test - difficult to test with mock WebSocket
     // The reconnection logic is tested in integration tests
 
-    it('should stop reconnecting after max attempts', async () => {
+    it('should stop reconnecting after max attempts', async() => {
       connection = new WebSocketConnection({
         url: 'ws://test.example.com/cable',
         projectKey: 'test-project',
@@ -344,7 +348,7 @@ describe('WebSocketConnection', () => {
   });
 
   describe('State Management', () => {
-    it('should track connection state correctly', async () => {
+    it('should track connection state correctly', async() => {
       connection = new WebSocketConnection({
         url: 'ws://test.example.com/cable',
         projectKey: 'test-project',
@@ -370,7 +374,7 @@ describe('WebSocketConnection', () => {
   });
 
   describe('Error Handling', () => {
-    it('should handle malformed messages gracefully', async () => {
+    it('should handle malformed messages gracefully', async() => {
       connection = new WebSocketConnection({
         url: 'ws://test.example.com/cable',
         projectKey: 'test-project',
@@ -390,7 +394,7 @@ describe('WebSocketConnection', () => {
       assert.strictEqual(connection.connected, true);
     });
 
-    it('should handle missing callbacks gracefully', async () => {
+    it('should handle missing callbacks gracefully', async() => {
       // Create connection without callbacks
       connection = new WebSocketConnection({
         url: 'ws://test.example.com/cable',

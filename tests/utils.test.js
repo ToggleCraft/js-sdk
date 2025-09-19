@@ -195,7 +195,7 @@ describe('Utils', () => {
   });
 
   describe('debounce', () => {
-    it('should debounce function calls', async () => {
+    it('should debounce function calls', async() => {
       let callCount = 0;
       const fn = () => callCount++;
       const debounced = debounce(fn, 50);
@@ -215,7 +215,7 @@ describe('Utils', () => {
       assert.strictEqual(callCount, 1);
     });
 
-    it('should reset timer on subsequent calls', async () => {
+    it('should reset timer on subsequent calls', async() => {
       let callCount = 0;
       const fn = () => callCount++;
       const debounced = debounce(fn, 50);

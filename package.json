@@ -6,7 +6,10 @@
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "test:watch": "node --test --watch tests/*.test.js"
+    "test:watch": "node --test --watch tests/*.test.js",
+    "lint": "eslint src/ tests/",
+    "lint:fix": "eslint src/ tests/ --fix",
+    "audit": "npm audit --audit-level=moderate"
   },
   "keywords": [
     "feature-flags",
@@ -30,7 +33,9 @@
   "engines": {
     "node": ">=14.0.0"
   },
-  "devDependencies": {},
+  "devDependencies": {
+    "eslint": "^8.57.0"
+  },
   "optionalDependencies": {
     "ws": "^8.0.0"
   },

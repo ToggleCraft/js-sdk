@@ -4,7 +4,7 @@
  * Run with: node --test tests/client.test.js
  */
 
-import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert';
 import { ToggleCraftClient } from '../src/client.js';
 import { WebSocketConnection } from '../src/websocket-connection.js';
@@ -24,7 +24,9 @@ class MockWebSocket {
 
     setTimeout(() => {
       this.readyState = 1;
-      if (this.onopen) this.onopen();
+      if (this.onopen) {
+        this.onopen();
+      }
     }, 10);
   }
 
@@ -34,7 +36,9 @@ class MockWebSocket {
 
   close() {
     this.readyState = 3;
-    if (this.onclose) this.onclose({ code: 1000 });
+    if (this.onclose) {
+      this.onclose({ code: 1000 });
+    }
   }
 
   simulateMessage(data) {
@@ -119,7 +123,7 @@ describe('ToggleCraftClient', () => {
   });
 
   describe('Connection Management', () => {
-    it('should connect to WebSocket', async () => {
+    it('should connect to WebSocket', async() => {
       client = new ToggleCraftClient({
         websocketUrl: 'ws://test',
         projectKey: 'test-project',
@@ -132,7 +136,7 @@ describe('ToggleCraftClient', () => {
       assert.strictEqual(client.isConnected(), true);
     });
 
-    it('should handle disconnection', async () => {
+    it('should handle disconnection', async() => {
       client = new ToggleCraftClient({
         websocketUrl: 'ws://test',
         projectKey: 'test-project',
@@ -146,7 +150,7 @@ describe('ToggleCraftClient', () => {
       assert.strictEqual(client.isConnected(), false);
     });
 
-    it('should load flags from cache on connect', async () => {
+    it('should load flags from cache on connect', async() => {
       client = new ToggleCraftClient({
         websocketUrl: 'ws://test',
         projectKey: 'test-project',
@@ -172,7 +176,7 @@ describe('ToggleCraftClient', () => {
   });
 
   describe('Flag Evaluation', () => {
-    beforeEach(async () => {
+    beforeEach(async() => {
       client = new ToggleCraftClient({
         websocketUrl: 'ws://test',
         projectKey: 'test-project',
@@ -253,14 +257,14 @@ describe('ToggleCraftClient', () => {
       client.isEnabled('boolean-flag', context);
 
       // Check cache
-      const cacheKey = `eval:boolean-flag:cache-test`;
+      const cacheKey = 'eval:boolean-flag:cache-test';
       const cached = client.cache.get(cacheKey);
       assert.strictEqual(cached, true);
     });
   });
 
   describe('Event Handling', () => {
-    beforeEach(async () => {
+    beforeEach(async() => {
       client = new ToggleCraftClient({
         websocketUrl: 'ws://test',
         projectKey: 'test-project',
@@ -268,7 +272,7 @@ describe('ToggleCraftClient', () => {
       });
     });
 
-    it('should emit ready event when flags received', async () => {
+    it('should emit ready event when flags received', async() => {
       let readyFired = false;
       client.on('ready', () => {
         readyFired = true;
@@ -288,7 +292,7 @@ describe('ToggleCraftClient', () => {
       assert.strictEqual(client.isReady(), true);
     });
 
-    it('should emit flagsUpdated event', async () => {
+    it('should emit flagsUpdated event', async() => {
       let updatedFlags = null;
       client.on('flagsUpdated', (flags) => {
         updatedFlags = flags;
@@ -310,7 +314,7 @@ describe('ToggleCraftClient', () => {
       assert.ok(updatedFlags.updated);
     });
 
-    it('should handle one-time event listeners', async () => {
+    it('should handle one-time event listeners', async() => {
       let callCount = 0;
       client.once('ready', () => {
         callCount++;
@@ -331,7 +335,7 @@ describe('ToggleCraftClient', () => {
       assert.strictEqual(callCount, 1); // Should only fire once
     });
 
-    it('should remove event listeners', async () => {
+    it('should remove event listeners', async() => {
       let callCount = 0;
       const handler = () => callCount++;
 
@@ -357,7 +361,7 @@ describe('ToggleCraftClient', () => {
   });
 
   describe('Utility Methods', () => {
-    beforeEach(async () => {
+    beforeEach(async() => {
       client = new ToggleCraftClient({
         websocketUrl: 'ws://test',
         projectKey: 'test-project',
@@ -419,7 +423,7 @@ describe('ToggleCraftClient', () => {
       });
     });
 
-    it('should resolve immediately if already ready', async () => {
+    it('should resolve immediately if already ready', async() => {
       client.ready = true;
 
       const start = Date.now();
@@ -429,7 +433,7 @@ describe('ToggleCraftClient', () => {
       assert.ok(elapsed < 50); // Should be nearly instant
     });
 
-    it('should wait for ready state', async () => {
+    it('should wait for ready state', async() => {
       const waitPromise = client.waitForReady(1000);
 
       // Simulate ready after short delay
@@ -441,7 +445,7 @@ describe('ToggleCraftClient', () => {
       assert.ok(true);
     });
 
-    it('should timeout if not ready', async () => {
+    it('should timeout if not ready', async() => {
       await assert.rejects(
         client.waitForReady(50),
         /Timeout waiting for client to be ready/
@@ -450,7 +454,7 @@ describe('ToggleCraftClient', () => {
   });
 
   describe('Cleanup', () => {
-    it('should clean up resources on destroy', async () => {
+    it('should clean up resources on destroy', async() => {
       client = new ToggleCraftClient({
         websocketUrl: 'ws://test',
         projectKey: 'test-project',
@@ -479,14 +483,18 @@ describe('ToggleCraftClient', () => {
   });
 
   describe('Error Handling', () => {
-    it('should handle connection errors gracefully', async () => {
+    it('should handle connection errors gracefully', async() => {
       // Make connection fail immediately
       global.window.WebSocket = class FailingWebSocket {
         constructor() {
           this.readyState = 0;
           setTimeout(() => {
-            if (this.onerror) this.onerror(new Error('Connection failed'));
-            if (this.onclose) this.onclose({ code: 1006 });
+            if (this.onerror) {
+              this.onerror(new Error('Connection failed'));
+            }
+            if (this.onclose) {
+              this.onclose({ code: 1006 });
+            }
           }, 10);
         }
         close() {}
@@ -515,7 +523,7 @@ describe('ToggleCraftClient', () => {
       assert.ok(errorEmitted);
     });
 
-    it('should use cached values when connection fails', async () => {
+    it('should use cached values when connection fails', async() => {
       client = new ToggleCraftClient({
         websocketUrl: 'ws://test',
         projectKey: 'test-project',
