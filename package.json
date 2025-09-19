@@ -1,6 +1,6 @@
 {
   "name": "@togglecraft/js-sdk",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "JavaScript SDK for ToggleCraft feature flag management",
   "main": "src/index.js",
   "type": "module",
