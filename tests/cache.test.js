@@ -56,11 +56,11 @@ describe('Cache', () => {
     });
 
     it('should handle TTL expiration', async () => {
-      cache.set('test-key', 'test-value', 100); // 100ms TTL
+      cache.set('test-key', 'test-value', 50); // 50ms TTL
       assert.strictEqual(cache.get('test-key'), 'test-value');
 
       // Wait for expiration
-      await new Promise(resolve => setTimeout(resolve, 150));
+      await new Promise(resolve => setTimeout(resolve, 60));
       assert.strictEqual(cache.get('test-key'), undefined);
     });
 
@@ -95,7 +95,7 @@ describe('Cache', () => {
       cache.set('short-lived', 'value', 50);
       cache.set('long-lived', 'value', 5000);
 
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise(resolve => setTimeout(resolve, 55));
 
       cache.cleanupExpired();
 
@@ -130,7 +130,7 @@ describe('Cache', () => {
       cache.set('short', 'value1', 50); // 50ms override
       cache.set('long', 'value2'); // Use default
 
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise(resolve => setTimeout(resolve, 55));
 
       assert.strictEqual(cache.get('short'), undefined); // Should be expired
       assert.strictEqual(cache.get('long'), 'value2'); // Should still exist

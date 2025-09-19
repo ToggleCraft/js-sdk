@@ -28,6 +28,7 @@ export class WebSocketConnection {
     this.maxReconnectInterval = options.maxReconnectInterval || 30000;
     this.maxReconnectAttempts = options.maxReconnectAttempts || 10;
     this.debug = options.debug || false;
+    this.heartbeatInterval = options.heartbeatInterval || 30000;
 
     // Callbacks
     this.onMessage = options.onMessage || (() => {});
@@ -225,10 +226,10 @@ export class WebSocketConnection {
    */
   startHeartbeat() {
     this.stopHeartbeat();
-    // Send heartbeat every 30 seconds
+    // Send heartbeat at configured interval
     this.heartbeatTimer = setInterval(() => {
       this.sendHeartbeat();
-    }, 30000);
+    }, this.heartbeatInterval);
   }
 
   /**
