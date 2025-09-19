@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ToggleCraft JavaScript SDK - Browser Example</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 40px 20px;
+      background: #f5f5f5;
+    }
+
+    h1 {
+      color: #333;
+      border-bottom: 2px solid #4CAF50;
+      padding-bottom: 10px;
+    }
+
+    .status {
+      padding: 10px;
+      border-radius: 5px;
+      margin: 20px 0;
+      background: white;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .status.connected {
+      border-left: 4px solid #4CAF50;
+    }
+
+    .status.disconnected {
+      border-left: 4px solid #f44336;
+    }
+
+    .flag-evaluation {
+      background: white;
+      padding: 20px;
+      border-radius: 5px;
+      margin: 20px 0;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .flag-item {
+      padding: 10px;
+      margin: 10px 0;
+      background: #f9f9f9;
+      border-radius: 3px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .flag-value {
+      font-weight: bold;
+      padding: 5px 10px;
+      border-radius: 3px;
+      background: #e8f5e9;
+      color: #2e7d32;
+    }
+
+    .flag-value.false {
+      background: #ffebee;
+      color: #c62828;
+    }
+
+    button {
+      background: #4CAF50;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    button:hover {
+      background: #45a049;
+    }
+
+    button:disabled {
+      background: #cccccc;
+      cursor: not-allowed;
+    }
+
+    .log {
+      background: #263238;
+      color: #aed581;
+      padding: 15px;
+      border-radius: 5px;
+      font-family: 'Courier New', monospace;
+      font-size: 14px;
+      max-height: 300px;
+      overflow-y: auto;
+      margin: 20px 0;
+    }
+
+    .log-entry {
+      margin: 5px 0;
+    }
+
+    .log-entry.error {
+      color: #ff8a80;
+    }
+
+    input, select {
+      padding: 8px;
+      margin: 5px;
+      border: 1px solid #ddd;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body>
+  <h1>🚀 ToggleCraft JavaScript SDK - Browser Example</h1>
+
+  <div id="status" class="status disconnected">
+    <strong>Connection Status:</strong> <span id="connection-status">Disconnected</span>
+  </div>
+
+  <div class="flag-evaluation">
+    <h2>Configuration</h2>
+    <div>
+      <label>WebSocket URL: <input type="text" id="wsUrl" value="ws://localhost:8080/cable" style="width: 300px;"></label>
+    </div>
+    <div>
+      <label>Project Key: <input type="text" id="projectKey" value="demo-project" placeholder="your-project-key"></label>
+    </div>
+    <div>
+      <label>Environment:
+        <select id="environmentKey">
+          <option value="development">Development</option>
+          <option value="staging">Staging</option>
+          <option value="production">Production</option>
+        </select>
+      </label>
+    </div>
+    <div style="margin-top: 15px;">
+      <button id="connectBtn" onclick="connect()">Connect</button>
+      <button id="disconnectBtn" onclick="disconnect()" disabled>Disconnect</button>
+    </div>
+  </div>
+
+  <div class="flag-evaluation">
+    <h2>Flag Evaluations</h2>
+    <div id="flags-container">
+      <p>Connect to see flag evaluations...</p>
+    </div>
+
+    <h3>Test Context</h3>
+    <div>
+      <label>User ID: <input type="text" id="userId" value="user-123"></label>
+      <label>User Email: <input type="text" id="userEmail" value="user@example.com"></label>
+    </div>
+    <button onclick="evaluateFlags()" id="evaluateBtn" disabled>Re-evaluate Flags</button>
+  </div>
+
+  <div class="flag-evaluation">
+    <h2>Event Log</h2>
+    <div id="log" class="log"></div>
+  </div>
+
+  <script type="module">
+    // Import the SDK - in a real app, you'd import from npm package
+    import ToggleCraftClient from '../src/index.js';
+
+    let client = null;
+
+    // Make functions available globally for onclick handlers
+    window.connect = async function() {
+      const wsUrl = document.getElementById('wsUrl').value;
+      const projectKey = document.getElementById('projectKey').value;
+      const environmentKey = document.getElementById('environmentKey').value;
+
+      if (!projectKey) {
+        logMessage('Please enter a project key', 'error');
+        return;
+      }
+
+      try {
+        logMessage('Initializing client...');
+
+        client = new ToggleCraftClient({
+          websocketUrl: wsUrl,
+          projectKey: projectKey,
+          environmentKey: environmentKey,
+          enableCache: true,
+          cacheAdapter: 'localStorage',
+          debug: true
+        });
+
+        // Set up event listeners
+        client.on('ready', () => {
+          logMessage('Client ready - flags received');
+          updateConnectionStatus('Connected', true);
+          evaluateFlags();
+        });
+
+        client.on('flagsUpdated', (flags) => {
+          logMessage(`Flags updated - ${Object.keys(flags).length} flags`);
+          evaluateFlags();
+        });
+
+        client.on('error', (error) => {
+          logMessage(`Error: ${error.message}`, 'error');
+        });
+
+        client.on('disconnected', () => {
+          logMessage('Disconnected from server');
+          updateConnectionStatus('Disconnected', false);
+        });
+
+        client.on('reconnecting', () => {
+          logMessage('Reconnecting...');
+          updateConnectionStatus('Reconnecting...', false);
+        });
+
+        logMessage('Connecting to WebSocket...');
+        await client.connect();
+
+        document.getElementById('connectBtn').disabled = true;
+        document.getElementById('disconnectBtn').disabled = false;
+        document.getElementById('evaluateBtn').disabled = false;
+
+      } catch (error) {
+        logMessage(`Failed to connect: ${error.message}`, 'error');
+        updateConnectionStatus('Error', false);
+      }
+    };
+
+    window.disconnect = function() {
+      if (client) {
+        client.disconnect();
+        client = null;
+
+        document.getElementById('connectBtn').disabled = false;
+        document.getElementById('disconnectBtn').disabled = true;
+        document.getElementById('evaluateBtn').disabled = true;
+        document.getElementById('flags-container').innerHTML = '<p>Connect to see flag evaluations...</p>';
+
+        updateConnectionStatus('Disconnected', false);
+        logMessage('Disconnected');
+      }
+    };
+
+    window.evaluateFlags = function() {
+      if (!client || !client.isReady()) {
+        logMessage('Client not ready', 'error');
+        return;
+      }
+
+      const userId = document.getElementById('userId').value;
+      const userEmail = document.getElementById('userEmail').value;
+
+      const context = {
+        user: {
+          id: userId,
+          email: userEmail,
+          plan: 'premium',
+          created_at: '2024-01-01'
+        },
+        device: {
+          type: 'desktop',
+          browser: navigator.userAgent
+        }
+      };
+
+      const flagKeys = client.getAllFlagKeys();
+      const container = document.getElementById('flags-container');
+
+      if (flagKeys.length === 0) {
+        container.innerHTML = '<p>No flags available</p>';
+        return;
+      }
+
+      let html = '';
+
+      flagKeys.forEach(flagKey => {
+        const metadata = client.getFlagMetadata(flagKey);
+        let value;
+        let displayValue;
+
+        switch (metadata.type) {
+          case 'boolean':
+            value = client.isEnabled(flagKey, context, false);
+            displayValue = value ? 'TRUE' : 'FALSE';
+            break;
+
+          case 'multivariate':
+            value = client.getVariant(flagKey, context);
+            displayValue = value || 'null';
+            break;
+
+          case 'percentage':
+            value = client.isInPercentage(flagKey, context, false);
+            const percentage = client.getPercentage(flagKey);
+            displayValue = `${value ? 'IN' : 'OUT'} (${percentage}%)`;
+            break;
+
+          default:
+            value = client.evaluate(flagKey, context);
+            displayValue = String(value);
+        }
+
+        html += `
+          <div class="flag-item">
+            <div>
+              <strong>${flagKey}</strong>
+              <small style="color: #666; margin-left: 10px;">Type: ${metadata.type}</small>
+            </div>
+            <div class="flag-value ${value === false ? 'false' : ''}">${displayValue}</div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+      logMessage(`Evaluated ${flagKeys.length} flags`);
+    };
+
+    function updateConnectionStatus(status, connected) {
+      const statusEl = document.getElementById('status');
+      const statusText = document.getElementById('connection-status');
+
+      statusText.textContent = status;
+      statusEl.className = `status ${connected ? 'connected' : 'disconnected'}`;
+    }
+
+    function logMessage(message, type = 'info') {
+      const log = document.getElementById('log');
+      const entry = document.createElement('div');
+      entry.className = `log-entry ${type}`;
+      entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+      log.appendChild(entry);
+      log.scrollTop = log.scrollHeight;
+
+      // Keep only last 100 entries
+      while (log.children.length > 100) {
+        log.removeChild(log.firstChild);
+      }
+    }
+
+    // Initial log message
+    logMessage('ToggleCraft SDK Browser Example loaded');
+  </script>
+</body>
+</html>
