@@ -66,6 +66,17 @@ describe('ToggleCraftClient', () => {
     delete global.window;
   });
 
+  // Helper function to get the WebSocket instance regardless of connection type
+  function getWebSocket(client) {
+    if (client.usingSharedConnection) {
+      // For shared connections, the WebSocket is nested
+      return client.connection.connection ? client.connection.connection.ws : null;
+    } else {
+      // For dedicated connections, it's directly accessible
+      return client.connection.ws;
+    }
+  }
+
   describe('Initialization', () => {
     it('should require websocketUrl', () => {
       assert.throws(() => {
@@ -215,8 +226,14 @@ describe('ToggleCraftClient', () => {
       };
 
       // Simulate WebSocket message
-      client.connection.ws.simulateMessage({ type: 'welcome' });
-      client.connection.ws.simulateMessage({ message: flagPayload });
+      const ws = getWebSocket(client);
+      if (ws) {
+        ws.simulateMessage({ type: 'welcome' });
+        ws.simulateMessage({ message: flagPayload });
+      } else {
+        // For shared connections that are already connected, manually trigger the update
+        client.handleFlagsUpdate(flagPayload);
+      }
     });
 
     it('should evaluate boolean flags', () => {
@@ -281,8 +298,9 @@ describe('ToggleCraftClient', () => {
       await client.connect();
 
       // Simulate receiving initial flags
-      client.connection.ws.simulateMessage({ type: 'welcome' });
-      client.connection.ws.simulateMessage({
+      const ws = getWebSocket(client);
+      ws.simulateMessage({ type: 'welcome' });
+      ws.simulateMessage({
         message: {
           flags: { 'test': { type: 'boolean', value: true } }
         }
@@ -304,8 +322,9 @@ describe('ToggleCraftClient', () => {
         flags: { 'updated': { type: 'boolean', value: true } }
       };
 
-      client.connection.ws.simulateMessage({ type: 'welcome' });
-      client.connection.ws.simulateMessage({ message: flagPayload });
+      const ws = getWebSocket(client);
+      ws.simulateMessage({ type: 'welcome' });
+      ws.simulateMessage({ message: flagPayload });
 
       // Wait for debounced event (debounce is 100ms)
       await new Promise(resolve => setTimeout(resolve, 110));
@@ -323,12 +342,13 @@ describe('ToggleCraftClient', () => {
       await client.connect();
 
       // Trigger ready twice
-      client.connection.ws.simulateMessage({ type: 'welcome' });
-      client.connection.ws.simulateMessage({
+      const ws = getWebSocket(client);
+      ws.simulateMessage({ type: 'welcome' });
+      ws.simulateMessage({
         message: { flags: {} }
       });
       client.ready = false; // Reset to trigger again
-      client.connection.ws.simulateMessage({
+      ws.simulateMessage({
         message: { flags: {} }
       });
 
@@ -376,8 +396,9 @@ describe('ToggleCraftClient', () => {
         'flag3': { type: 'percentage', enabled: true, percentage: 75, rules: [] }
       };
 
-      client.connection.ws.simulateMessage({ type: 'welcome' });
-      client.connection.ws.simulateMessage({ message: { flags } });
+      const ws = getWebSocket(client);
+      ws.simulateMessage({ type: 'welcome' });
+      ws.simulateMessage({ message: { flags } });
     });
 
     it('should get all flag keys', () => {

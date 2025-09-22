@@ -3,6 +3,7 @@
  */
 
 import { WebSocketConnection } from './websocket-connection.js';
+import { ConnectionPool } from './connection-pool.js';
 import { Evaluator } from './evaluator.js';
 import { Cache } from './cache.js';
 import { createCacheKey, debounce } from './utils.js';
@@ -33,6 +34,7 @@ export class ToggleCraftClient {
       reconnectInterval: 1000,
       maxReconnectInterval: 30000,
       maxReconnectAttempts: 10,
+      shareConnection: true, // Enable connection pooling by default
       debug: false,
       ...config
     };
@@ -57,25 +59,53 @@ export class ToggleCraftClient {
     this.ready = false;
     this.flags = {};
 
-    // Initialize WebSocket connection
-    this.connection = new WebSocketConnection({
-      url: this.config.websocketUrl,
-      projectKey: this.config.projectKey,
-      environmentKey: this.config.environmentKey,
-      reconnectInterval: this.config.reconnectInterval,
-      maxReconnectInterval: this.config.maxReconnectInterval,
-      maxReconnectAttempts: this.config.maxReconnectAttempts,
-      debug: this.config.debug,
-      onMessage: this.handleFlagsUpdate.bind(this),
-      onConnect: this.handleConnect.bind(this),
-      onDisconnect: this.handleDisconnect.bind(this),
-      onError: this.handleError.bind(this)
-    });
+    // Initialize connection (either shared or dedicated)
+    this.initializeConnection();
 
     // Debounced flag update emission
     this.emitFlagsUpdated = debounce(() => {
       this.emit('flagsUpdated', this.flags);
     }, 100);
+
+    // Enable debug on connection pool if debug is enabled
+    if (this.config.debug && this.config.shareConnection !== false) {
+      ConnectionPool.setDebug(true);
+    }
+  }
+
+  /**
+   * Initialize the connection (shared or dedicated)
+   * @private
+   */
+  initializeConnection() {
+    // Try to get a shared connection from the pool
+    const sharedConnection = ConnectionPool.getConnection(this.config);
+
+    if (sharedConnection) {
+      // Use shared connection
+      this.connection = sharedConnection;
+      this.usingSharedConnection = true;
+
+      this.log('Using shared WebSocket connection');
+    } else {
+      // Create dedicated connection (when shareConnection is false)
+      this.connection = new WebSocketConnection({
+        url: this.config.websocketUrl,
+        projectKey: this.config.projectKey,
+        environmentKey: this.config.environmentKey,
+        reconnectInterval: this.config.reconnectInterval,
+        maxReconnectInterval: this.config.maxReconnectInterval,
+        maxReconnectAttempts: this.config.maxReconnectAttempts,
+        debug: this.config.debug,
+        onMessage: this.handleFlagsUpdate.bind(this),
+        onConnect: this.handleConnect.bind(this),
+        onDisconnect: this.handleDisconnect.bind(this),
+        onError: this.handleError.bind(this)
+      });
+      this.usingSharedConnection = false;
+
+      this.log('Using dedicated WebSocket connection');
+    }
   }
 
   /**
@@ -95,7 +125,13 @@ export class ToggleCraftClient {
       }
 
       // Connect to WebSocket
-      await this.connection.connect();
+      // For shared connections, pass this client to be registered
+      if (this.usingSharedConnection) {
+        await this.connection.connect(this);
+      } else {
+        await this.connection.connect();
+      }
+
       this.log('Connected to ToggleCraft');
     } catch (error) {
       this.handleError(error);
@@ -307,7 +343,7 @@ export class ToggleCraftClient {
    * @returns {boolean}
    */
   isConnected() {
-    return this.connection.isConnected();
+    return this.connection ? this.connection.isConnected() : false;
   }
 
   /**
@@ -402,10 +438,22 @@ export class ToggleCraftClient {
    * Clean up resources
    */
   destroy() {
-    this.disconnect();
+    this.log('Destroying client instance');
+
+    // Handle cleanup based on connection type
+    if (this.usingSharedConnection && this.connection) {
+      // Remove this client from the shared connection
+      this.connection.removeClient(this);
+    } else if (this.connection) {
+      // Disconnect dedicated connection
+      this.disconnect();
+    }
+
     if (this.cache) {
       this.cache.destroy();
     }
+
+    // Clear all listeners
     this.listeners = {
       ready: [],
       flagsUpdated: [],
@@ -413,6 +461,11 @@ export class ToggleCraftClient {
       disconnected: [],
       reconnecting: []
     };
+
+    // Clear references
+    this.connection = null;
+    this.flags = {};
+    this.ready = false;
   }
 }
 

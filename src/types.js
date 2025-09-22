@@ -14,6 +14,8 @@
  * @property {number} [reconnectInterval=1000] - Initial reconnect interval in ms
  * @property {number} [maxReconnectInterval=30000] - Maximum reconnect interval in ms
  * @property {number} [maxReconnectAttempts=10] - Maximum number of reconnect attempts
+ * @property {boolean} [shareConnection=true] - Whether to share WebSocket connections between SDK instances (connection pooling)
+ * @property {string} [connectionPoolKey] - Custom key for connection pooling (advanced use only)
  * @property {boolean} [debug=false] - Enable debug logging
  */
 
