@@ -520,7 +520,9 @@ export class ToggleCraftClient {
    * @param {string[]} flagKeys - Array of flag keys to clear cache for
    */
   clearEvaluationCacheForFlags(flagKeys) {
-    if (!this.cache) return;
+    if (!this.cache) {
+      return;
+    }
 
     this.log(`Clearing evaluation cache for flags: ${flagKeys.join(', ')}`);
 

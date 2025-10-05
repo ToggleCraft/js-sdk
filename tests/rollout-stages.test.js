@@ -177,7 +177,7 @@ describe('Rollout Stage Evaluation', () => {
         }
       });
 
-      const result = evaluator.evaluatePercentage('staged-flag', { user: { id: 'test' }});
+      const result = evaluator.evaluatePercentage('staged-flag', { user: { id: 'test' } });
       assert.strictEqual(result, true); // Should use 100% from stage, not 0% from base
     });
 
@@ -230,13 +230,17 @@ describe('Rollout Stage Polling', () => {
           this.readyState = 0;
           setTimeout(() => {
             this.readyState = 1;
-            if (this.onopen) this.onopen();
+            if (this.onopen) {
+              this.onopen();
+            }
           }, 10);
         }
         send() {}
         close() {
           this.readyState = 3;
-          if (this.onclose) this.onclose({ code: 1000 });
+          if (this.onclose) {
+            this.onclose({ code: 1000 });
+          }
         }
       }
     };
@@ -249,7 +253,7 @@ describe('Rollout Stage Polling', () => {
     delete global.window;
   });
 
-  it('should detect rollout stage changes', async () => {
+  it('should detect rollout stage changes', async() => {
     client = new ToggleCraftClient({
       websocketUrl: 'ws://test',
       sdkKey: 'test-sdk-key',
@@ -300,7 +304,7 @@ describe('Rollout Stage Polling', () => {
     assert.strictEqual(changedData.flags[0].newPercentage, 50);
   });
 
-  it('should not poll when disabled', async () => {
+  it('should not poll when disabled', async() => {
     client = new ToggleCraftClient({
       websocketUrl: 'ws://test',
       sdkKey: 'test-sdk-key',
@@ -312,7 +316,7 @@ describe('Rollout Stage Polling', () => {
     assert.strictEqual(client.rolloutStageCheckInterval, null);
   });
 
-  it('should stop polling on disconnect', async () => {
+  it('should stop polling on disconnect', async() => {
     client = new ToggleCraftClient({
       websocketUrl: 'ws://test',
       sdkKey: 'test-sdk-key',
