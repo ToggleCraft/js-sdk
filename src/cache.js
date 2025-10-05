@@ -297,6 +297,12 @@ export class Cache {
     this.cleanupInterval = setInterval(() => {
       this.cleanupExpired();
     }, 60000);
+
+    // Don't keep the process alive just for cleanup
+    // This prevents the interval from blocking test completion and CLI/serverless exits
+    if (this.cleanupInterval.unref) {
+      this.cleanupInterval.unref();
+    }
   }
 
   /**

@@ -469,6 +469,12 @@ export class ToggleCraftClient {
     this.rolloutStageCheckInterval = setInterval(() => {
       this.checkRolloutStageChanges();
     }, this.config.rolloutStageCheckInterval);
+
+    // Don't keep the process alive just for polling
+    // This prevents the interval from blocking test completion and CLI/serverless exits
+    if (this.rolloutStageCheckInterval.unref) {
+      this.rolloutStageCheckInterval.unref();
+    }
   }
 
   /**
