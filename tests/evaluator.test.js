@@ -223,6 +223,7 @@ describe('Evaluator', () => {
           type: 'percentage',
           enabled: false,
           percentage: 100,
+          rollout_stages: [],
           rules: []
         }
       });
@@ -238,6 +239,7 @@ describe('Evaluator', () => {
           type: 'percentage',
           enabled: true,
           percentage: 0,
+          rollout_stages: [],
           rules: []
         }
       });
@@ -253,6 +255,7 @@ describe('Evaluator', () => {
           type: 'percentage',
           enabled: true,
           percentage: 100,
+          rollout_stages: [],
           rules: []
         }
       });
@@ -268,6 +271,7 @@ describe('Evaluator', () => {
           type: 'percentage',
           enabled: true,
           percentage: 0,
+          rollout_stages: [],
           rules: [
             {
               conditions: [
@@ -301,6 +305,7 @@ describe('Evaluator', () => {
           type: 'percentage',
           enabled: true,
           percentage: 50,
+          rollout_stages: [],
           rules: []
         }
       });
@@ -315,6 +320,35 @@ describe('Evaluator', () => {
       const result1 = evaluator.evaluatePercentage('test-flag', context, false);
       const result2 = evaluator.evaluatePercentage('test-flag', context, false);
       assert.strictEqual(result1, result2);
+    });
+
+    it('should use rollout stage percentage when available', () => {
+      const evaluator = new Evaluator();
+      const now = Date.now();
+
+      evaluator.updateFlags({
+        'staged-flag': {
+          type: 'percentage',
+          enabled: true,
+          percentage: 25,  // Base percentage
+          rollout_stages: [
+            {
+              percentage: 75,  // Active stage percentage
+              start_at: new Date(now - 60000).toISOString(),
+              end_at: null
+            }
+          ],
+          rules: []
+        }
+      });
+
+      // Should use 75% from active stage, not 25% from base
+      const context = { user: { id: 'test-user-50' } };  // Hash should be ~50
+      const result = evaluator.evaluatePercentage('staged-flag', context);
+
+      // With 75%, hash of 50 should return true
+      // With 25%, hash of 50 should return false
+      assert.strictEqual(result, true);
     });
   });
 

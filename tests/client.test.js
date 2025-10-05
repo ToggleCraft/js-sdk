@@ -203,6 +203,7 @@ describe('ToggleCraftClient', () => {
             type: 'percentage',
             enabled: true,
             percentage: 50,
+            rollout_stages: [],
             rules: []
           }
         }
@@ -374,7 +375,7 @@ describe('ToggleCraftClient', () => {
       const flags = {
         'flag1': { type: 'boolean', enabled: true, value: true, rules: [] },
         'flag2': { type: 'multivariate', enabled: true, defaultVariant: 'a', variants: [], rules: [], weights: {} },
-        'flag3': { type: 'percentage', enabled: true, percentage: 75, rules: [] }
+        'flag3': { type: 'percentage', enabled: true, percentage: 75, rollout_stages: [], rules: [] }
       };
 
       const ws = getWebSocket(client);

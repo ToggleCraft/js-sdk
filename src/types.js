@@ -16,6 +16,8 @@
  * @property {boolean} [shareConnection=true] - Whether to share WebSocket connections between SDK instances (connection pooling)
  * @property {string} [connectionPoolKey] - Custom key for connection pooling (advanced use only)
  * @property {boolean} [debug=false] - Enable debug logging
+ * @property {boolean} [enableRolloutStagePolling=true] - Enable automatic rollout stage checking
+ * @property {number} [rolloutStageCheckInterval=60000] - Interval for checking rollout stages (ms)
  */
 
 /**
@@ -82,10 +84,18 @@
  */
 
 /**
+ * @typedef {Object} RolloutStage
+ * @property {number} percentage - Percentage for this stage (0-100)
+ * @property {string} start_at - ISO8601 timestamp when stage becomes active
+ * @property {string|null} end_at - ISO8601 timestamp when stage ends (null = no end)
+ */
+
+/**
  * @typedef {Object} PercentageFlag
  * @property {'percentage'} type - Flag type
  * @property {boolean} enabled - Whether the flag is enabled
- * @property {number} percentage - Current rollout percentage (0-100)
+ * @property {number} percentage - Base percentage (used if no active stages)
+ * @property {RolloutStage[]} rollout_stages - Scheduled rollout stages
  * @property {Array<FlagRule>} rules - Targeting rules
  */
 
@@ -109,7 +119,7 @@
  */
 
 /**
- * @typedef {'ready'|'flagsUpdated'|'error'|'disconnected'|'reconnecting'} EventType
+ * @typedef {'ready'|'flagsUpdated'|'error'|'disconnected'|'reconnecting'|'rolloutStageChanged'} EventType
  */
 
 /**

@@ -227,6 +227,23 @@ export class Cache {
   }
 
   /**
+   * Delete all keys matching a prefix
+   * @param {string} prefix - The prefix to match
+   */
+  clearByPrefix(prefix) {
+    const keys = this.adapter.keys();
+    const keysToDelete = [];
+
+    for (const key of keys) {
+      if (key.startsWith(prefix)) {
+        keysToDelete.push(key);
+      }
+    }
+
+    keysToDelete.forEach(key => this.delete(key));
+  }
+
+  /**
    * Get all cached flags (non-expired)
    * @returns {Object}
    */

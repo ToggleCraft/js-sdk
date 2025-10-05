@@ -141,8 +141,10 @@ export class Evaluator {
       }
     }
 
-    // Check percentage rollout
-    const percentage = flag.percentage || 0;
+    // Get current percentage (considering rollout stages)
+    const percentage = this.getCurrentPercentageForFlag(flag);
+
+    // Check percentage boundaries
     if (percentage <= 0) {
       return false;
     }
@@ -158,6 +160,40 @@ export class Evaluator {
   }
 
   /**
+   * Calculate the current percentage for a flag based on rollout stages
+   * @param {Object} flag - The percentage flag object
+   * @returns {number} The current percentage to use
+   * @private
+   */
+  getCurrentPercentageForFlag(flag) {
+    // If no rollout stages, use base percentage
+    if (!flag.rollout_stages || flag.rollout_stages.length === 0) {
+      return flag.percentage;
+    }
+
+    const now = Date.now();
+    let activeStage = null;
+    let latestStartTime = 0;
+
+    // Find the most recent active stage
+    for (const stage of flag.rollout_stages) {
+      const startAt = new Date(stage.start_at).getTime();
+      const endAt = stage.end_at ? new Date(stage.end_at).getTime() : null;
+
+      // Check if stage is currently active
+      const isActive = startAt <= now && (endAt === null || endAt > now);
+
+      if (isActive && startAt > latestStartTime) {
+        activeStage = stage;
+        latestStartTime = startAt;
+      }
+    }
+
+    // Return active stage percentage, or fall back to base percentage
+    return activeStage ? activeStage.percentage : flag.percentage;
+  }
+
+  /**
    * Get the current percentage value of a flag
    * @param {string} flagKey - The flag key
    * @returns {number|null}
@@ -169,7 +205,7 @@ export class Evaluator {
       return null;
     }
 
-    return flag.percentage || 0;
+    return this.getCurrentPercentageForFlag(flag);
   }
 
   /**

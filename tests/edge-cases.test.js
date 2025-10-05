@@ -190,6 +190,7 @@ describe('Edge Cases and Error Scenarios', () => {
           type: 'percentage',
           enabled: true,
           percentage: 0.000001, // Very small percentage
+          rollout_stages: [],
           rules: []
         }
       });
