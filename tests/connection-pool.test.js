@@ -101,8 +101,7 @@ describe('Connection Pooling', () => {
     it('multiple clients share the same WebSocket connection', async() => {
       const config = {
         websocketUrl: 'ws://localhost:8080/cable',
-        projectKey: 'test-project',
-        environmentKey: 'development',
+        sdkKey: 'test-sdk-key',
         debug: false
       };
 
@@ -131,14 +130,12 @@ describe('Connection Pooling', () => {
     it('different configs create different connections', async() => {
       const config1 = {
         websocketUrl: 'ws://localhost:8080/cable',
-        projectKey: 'project1',
-        environmentKey: 'development'
+        sdkKey: 'sdk-key-1'
       };
 
       const config2 = {
         websocketUrl: 'ws://localhost:8080/cable',
-        projectKey: 'project2',
-        environmentKey: 'development'
+        sdkKey: 'sdk-key-2'
       };
 
       const client1 = new ToggleCraftClient(config1);
@@ -161,8 +158,7 @@ describe('Connection Pooling', () => {
     it('shareConnection: false creates dedicated connection', async() => {
       const config = {
         websocketUrl: 'ws://localhost:8080/cable',
-        projectKey: 'test-project',
-        environmentKey: 'development',
+        sdkKey: 'test-sdk-key',
         shareConnection: false
       };
 
@@ -187,8 +183,7 @@ describe('Connection Pooling', () => {
     it('connection closes when last client disconnects', async() => {
       const config = {
         websocketUrl: 'ws://localhost:8080/cable',
-        projectKey: 'test-project',
-        environmentKey: 'development'
+        sdkKey: 'test-sdk-key'
       };
 
       const client1 = new ToggleCraftClient(config);
@@ -222,8 +217,7 @@ describe('Connection Pooling', () => {
     it('new client receives cached flags immediately', async() => {
       const config = {
         websocketUrl: 'ws://localhost:8080/cable',
-        projectKey: 'test-project',
-        environmentKey: 'development'
+        sdkKey: 'test-sdk-key'
       };
 
       // Create and connect first client
@@ -259,8 +253,7 @@ describe('Connection Pooling', () => {
     it('all clients receive flag updates', async() => {
       const config = {
         websocketUrl: 'ws://localhost:8080/cable',
-        projectKey: 'test-project',
-        environmentKey: 'development'
+        sdkKey: 'test-sdk-key'
       };
 
       const client1 = new ToggleCraftClient(config);
@@ -300,22 +293,19 @@ describe('Connection Pooling', () => {
     it('custom connectionPoolKey groups connections', async() => {
       const config1 = {
         websocketUrl: 'ws://localhost:8080/cable',
-        projectKey: 'project1',
-        environmentKey: 'dev',
+        sdkKey: 'sdk-key-1',
         connectionPoolKey: 'custom-key-1'
       };
 
       const config2 = {
         websocketUrl: 'ws://localhost:8080/cable',
-        projectKey: 'project2',
-        environmentKey: 'prod',
+        sdkKey: 'sdk-key-2',
         connectionPoolKey: 'custom-key-1'
       };
 
       const config3 = {
         websocketUrl: 'ws://localhost:8080/cable',
-        projectKey: 'project1',
-        environmentKey: 'dev',
+        sdkKey: 'sdk-key-1',
         connectionPoolKey: 'custom-key-2'
       };
 
@@ -352,8 +342,7 @@ describe('Connection Pooling', () => {
     it('connection errors propagate to all clients', async() => {
       const config = {
         websocketUrl: 'ws://localhost:8080/cable',
-        projectKey: 'test-project',
-        environmentKey: 'development'
+        sdkKey: 'test-sdk-key'
       };
 
       const client1 = new ToggleCraftClient(config);
@@ -394,14 +383,12 @@ describe('Connection Pooling', () => {
     it('getStats returns correct information', async() => {
       const config1 = {
         websocketUrl: 'ws://localhost:8080/cable',
-        projectKey: 'project1',
-        environmentKey: 'development'
+        sdkKey: 'sdk-key-1'
       };
 
       const config2 = {
         websocketUrl: 'ws://localhost:8080/cable',
-        projectKey: 'project2',
-        environmentKey: 'development'
+        sdkKey: 'sdk-key-2'
       };
 
       const client1 = new ToggleCraftClient(config1);
@@ -440,8 +427,7 @@ describe('Connection Pooling', () => {
     it('no memory leaks when creating and destroying many clients', async() => {
       const config = {
         websocketUrl: 'ws://localhost:8080/cable',
-        projectKey: 'test-project',
-        environmentKey: 'development'
+        sdkKey: 'test-sdk-key'
       };
 
       // Create and destroy many clients
@@ -489,8 +475,7 @@ describe('Connection Pool Edge Cases', () => {
   it('handles rapid client creation and destruction', async() => {
     const config = {
       websocketUrl: 'ws://localhost:8080/cable',
-      projectKey: 'test-project',
-      environmentKey: 'development'
+      sdkKey: 'test-sdk-key'
     };
 
     const clients = [];

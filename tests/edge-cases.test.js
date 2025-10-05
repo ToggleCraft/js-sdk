@@ -439,8 +439,7 @@ describe('Edge Cases and Error Scenarios', () => {
     it('should not leak memory with event listeners', () => {
       const client = new ToggleCraftClient({
         websocketUrl: 'ws://test',
-        projectKey: 'test',
-        environmentKey: 'test'
+        sdkKey: 'test-sdk-key'
       });
 
       // Add many listeners
@@ -558,8 +557,7 @@ describe('Edge Cases and Error Scenarios', () => {
 
       client = new ToggleCraftClient({
         websocketUrl: 'ws://test',
-        projectKey: 'test',
-        environmentKey: 'test'
+        sdkKey: 'test-sdk-key'
       });
 
       await assert.rejects(client.connect(), /WebSocket not supported/);
@@ -568,8 +566,7 @@ describe('Edge Cases and Error Scenarios', () => {
     it('should handle multiple rapid connect/disconnect cycles', async() => {
       client = new ToggleCraftClient({
         websocketUrl: 'ws://test',
-        projectKey: 'test',
-        environmentKey: 'test'
+        sdkKey: 'test-sdk-key'
       });
 
       // Rapid connect/disconnect

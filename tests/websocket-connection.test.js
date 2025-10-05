@@ -93,8 +93,7 @@ describe('WebSocketConnection', () => {
     it('should connect to WebSocket server', async() => {
       connection = new WebSocketConnection({
         url: 'ws://test.example.com/cable',
-        projectKey: 'test-project',
-        environmentKey: 'test-env',
+        sdkKey: 'test-sdk-key',
         ...mockCallbacks
       });
 
@@ -107,8 +106,7 @@ describe('WebSocketConnection', () => {
     it('should handle connection errors', async() => {
       connection = new WebSocketConnection({
         url: 'ws://test.example.com/cable',
-        projectKey: 'test-project',
-        environmentKey: 'test-env',
+        sdkKey: 'test-sdk-key',
         ...mockCallbacks
       });
 
@@ -126,8 +124,7 @@ describe('WebSocketConnection', () => {
     it('should disconnect properly', async() => {
       connection = new WebSocketConnection({
         url: 'ws://test.example.com/cable',
-        projectKey: 'test-project',
-        environmentKey: 'test-env',
+        sdkKey: 'test-sdk-key',
         ...mockCallbacks
       });
 
@@ -143,8 +140,7 @@ describe('WebSocketConnection', () => {
     it('should subscribe after welcome message', async() => {
       connection = new WebSocketConnection({
         url: 'ws://test.example.com/cable',
-        projectKey: 'test-project',
-        environmentKey: 'test-env',
+        sdkKey: 'test-sdk-key',
         ...mockCallbacks
       });
 
@@ -162,15 +158,13 @@ describe('WebSocketConnection', () => {
 
       const identifier = JSON.parse(subscribeMsg.identifier);
       assert.strictEqual(identifier.channel, 'FlagsChannel');
-      assert.strictEqual(identifier.project_key, 'test-project');
-      assert.strictEqual(identifier.environment_key, 'test-env');
+      assert.strictEqual(identifier.sdk_key, 'test-sdk-key');
     });
 
     it('should handle subscription confirmation', async() => {
       connection = new WebSocketConnection({
         url: 'ws://test.example.com/cable',
-        projectKey: 'test-project',
-        environmentKey: 'test-env',
+        sdkKey: 'test-sdk-key',
         ...mockCallbacks
       });
 
@@ -185,8 +179,7 @@ describe('WebSocketConnection', () => {
     it('should handle subscription rejection', async() => {
       connection = new WebSocketConnection({
         url: 'ws://test.example.com/cable',
-        projectKey: 'test-project',
-        environmentKey: 'test-env',
+        sdkKey: 'test-sdk-key',
         ...mockCallbacks
       });
 
@@ -202,8 +195,7 @@ describe('WebSocketConnection', () => {
     it('should handle flag data messages', async() => {
       connection = new WebSocketConnection({
         url: 'ws://test.example.com/cable',
-        projectKey: 'test-project',
-        environmentKey: 'test-env',
+        sdkKey: 'test-sdk-key',
         ...mockCallbacks
       });
 
@@ -232,8 +224,7 @@ describe('WebSocketConnection', () => {
     it('should stop reconnecting after max attempts', async() => {
       connection = new WebSocketConnection({
         url: 'ws://test.example.com/cable',
-        projectKey: 'test-project',
-        environmentKey: 'test-env',
+        sdkKey: 'test-sdk-key',
         reconnectInterval: 1,
         maxReconnectAttempts: 2,
         ...mockCallbacks
@@ -263,8 +254,7 @@ describe('WebSocketConnection', () => {
     it('should use exponential backoff for reconnection', () => {
       connection = new WebSocketConnection({
         url: 'ws://test.example.com/cable',
-        projectKey: 'test-project',
-        environmentKey: 'test-env',
+        sdkKey: 'test-sdk-key',
         reconnectInterval: 100,
         maxReconnectInterval: 1000,
         ...mockCallbacks
@@ -298,8 +288,7 @@ describe('WebSocketConnection', () => {
     it('should track connection state correctly', async() => {
       connection = new WebSocketConnection({
         url: 'ws://test.example.com/cable',
-        projectKey: 'test-project',
-        environmentKey: 'test-env',
+        sdkKey: 'test-sdk-key',
         ...mockCallbacks
       });
 
@@ -324,8 +313,7 @@ describe('WebSocketConnection', () => {
     it('should handle malformed messages gracefully', async() => {
       connection = new WebSocketConnection({
         url: 'ws://test.example.com/cable',
-        projectKey: 'test-project',
-        environmentKey: 'test-env',
+        sdkKey: 'test-sdk-key',
         debug: false, // Suppress error logs
         ...mockCallbacks
       });
@@ -345,8 +333,7 @@ describe('WebSocketConnection', () => {
       // Create connection without callbacks
       connection = new WebSocketConnection({
         url: 'ws://test.example.com/cable',
-        projectKey: 'test-project',
-        environmentKey: 'test-env',
+        sdkKey: 'test-sdk-key',
         heartbeatInterval: 100 // Short interval for tests
       });
 
