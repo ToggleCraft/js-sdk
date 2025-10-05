@@ -227,6 +227,23 @@ export class Cache {
   }
 
   /**
+   * Delete all keys matching a prefix
+   * @param {string} prefix - The prefix to match
+   */
+  clearByPrefix(prefix) {
+    const keys = this.adapter.keys();
+    const keysToDelete = [];
+
+    for (const key of keys) {
+      if (key.startsWith(prefix)) {
+        keysToDelete.push(key);
+      }
+    }
+
+    keysToDelete.forEach(key => this.delete(key));
+  }
+
+  /**
    * Get all cached flags (non-expired)
    * @returns {Object}
    */
@@ -280,6 +297,12 @@ export class Cache {
     this.cleanupInterval = setInterval(() => {
       this.cleanupExpired();
     }, 60000);
+
+    // Don't keep the process alive just for cleanup
+    // This prevents the interval from blocking test completion and CLI/serverless exits
+    if (this.cleanupInterval.unref) {
+      this.cleanupInterval.unref();
+    }
   }
 
   /**

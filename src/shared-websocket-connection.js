@@ -139,8 +139,7 @@ export class SharedWebSocketConnection {
     // Create the underlying WebSocket connection
     this.connection = new WebSocketConnection({
       url: this.config.websocketUrl,
-      projectKey: this.config.projectKey,
-      environmentKey: this.config.environmentKey,
+      sdkKey: this.config.sdkKey,
       reconnectInterval: this.config.reconnectInterval,
       maxReconnectInterval: this.config.maxReconnectInterval,
       maxReconnectAttempts: this.config.maxReconnectAttempts,

@@ -20,11 +20,8 @@ export class ToggleCraftClient {
     if (!config.websocketUrl) {
       throw new Error('websocketUrl is required');
     }
-    if (!config.projectKey) {
-      throw new Error('projectKey is required');
-    }
-    if (!config.environmentKey) {
-      throw new Error('environmentKey is required');
+    if (!config.sdkKey) {
+      throw new Error('sdkKey is required');
     }
 
     this.config = {
@@ -36,6 +33,8 @@ export class ToggleCraftClient {
       maxReconnectAttempts: 10,
       shareConnection: true, // Enable connection pooling by default
       debug: false,
+      enableRolloutStagePolling: true,
+      rolloutStageCheckInterval: 60000, // 60 seconds
       ...config
     };
 
@@ -52,12 +51,17 @@ export class ToggleCraftClient {
       flagsUpdated: [],
       error: [],
       disconnected: [],
-      reconnecting: []
+      reconnecting: [],
+      rolloutStageChanged: []
     };
 
     // State
     this.ready = false;
     this.flags = {};
+
+    // Rollout stage polling
+    this.rolloutStageCheckInterval = null;
+    this.rolloutStagePercentages = {}; // Track last calculated percentages
 
     // Initialize connection (either shared or dedicated)
     this.initializeConnection();
@@ -91,8 +95,7 @@ export class ToggleCraftClient {
       // Create dedicated connection (when shareConnection is false)
       this.connection = new WebSocketConnection({
         url: this.config.websocketUrl,
-        projectKey: this.config.projectKey,
-        environmentKey: this.config.environmentKey,
+        sdkKey: this.config.sdkKey,
         reconnectInterval: this.config.reconnectInterval,
         maxReconnectInterval: this.config.maxReconnectInterval,
         maxReconnectAttempts: this.config.maxReconnectAttempts,
@@ -143,6 +146,11 @@ export class ToggleCraftClient {
    * Disconnect from the WebSocket server
    */
   disconnect() {
+    this.log('Disconnecting from WebSocket');
+
+    // Stop rollout stage polling
+    this.stopRolloutStagePolling();
+
     this.connection.disconnect();
     this.ready = false;
   }
@@ -198,10 +206,18 @@ export class ToggleCraftClient {
         this.cache.setAllFlags(payload.flags);
       }
 
+      // Initialize rollout stage tracking for percentage flags
+      this.initializeRolloutStageTracking();
+
       // Mark as ready on first update
       if (!this.ready) {
         this.ready = true;
         this.emit('ready');
+
+        // Start rollout stage polling after first flags received
+        if (this.config.enableRolloutStagePolling) {
+          this.startRolloutStagePolling();
+        }
       }
 
       // Emit flags updated event
@@ -425,6 +441,129 @@ export class ToggleCraftClient {
   }
 
   /**
+   * Initialize tracking of current percentages for rollout stage detection
+   * @private
+   */
+  initializeRolloutStageTracking() {
+    this.rolloutStagePercentages = {};
+
+    for (const [flagKey, flag] of Object.entries(this.flags)) {
+      if (flag.type === 'percentage' && flag.rollout_stages && flag.rollout_stages.length > 0) {
+        this.rolloutStagePercentages[flagKey] = this.evaluator.getCurrentPercentageForFlag(flag);
+      }
+    }
+  }
+
+  /**
+   * Start polling for rollout stage changes
+   * @private
+   */
+  startRolloutStagePolling() {
+    // Clear any existing interval
+    if (this.rolloutStageCheckInterval) {
+      clearInterval(this.rolloutStageCheckInterval);
+    }
+
+    this.log('Starting rollout stage polling (interval: ' + this.config.rolloutStageCheckInterval + 'ms)');
+
+    this.rolloutStageCheckInterval = setInterval(() => {
+      this.checkRolloutStageChanges();
+    }, this.config.rolloutStageCheckInterval);
+
+    // Don't keep the process alive just for polling
+    // This prevents the interval from blocking test completion and CLI/serverless exits
+    if (this.rolloutStageCheckInterval.unref) {
+      this.rolloutStageCheckInterval.unref();
+    }
+  }
+
+  /**
+   * Check if any rollout stages have transitioned
+   * @private
+   */
+  checkRolloutStageChanges() {
+    const changedFlags = [];
+
+    for (const [flagKey, flag] of Object.entries(this.flags)) {
+      if (flag.type === 'percentage' && flag.rollout_stages && flag.rollout_stages.length > 0) {
+        const oldPercentage = this.rolloutStagePercentages[flagKey];
+        const newPercentage = this.evaluator.getCurrentPercentageForFlag(flag);
+
+        if (oldPercentage !== newPercentage) {
+          this.rolloutStagePercentages[flagKey] = newPercentage;
+          changedFlags.push({
+            key: flagKey,
+            oldPercentage: oldPercentage,
+            newPercentage: newPercentage
+          });
+
+          this.log(`Rollout stage changed for ${flagKey}: ${oldPercentage}% → ${newPercentage}%`);
+        }
+      }
+    }
+
+    if (changedFlags.length > 0) {
+      // Clear evaluation cache for changed flags
+      this.clearEvaluationCacheForFlags(changedFlags.map(f => f.key));
+
+      // Emit rollout stage changed event
+      this.emit('rolloutStageChanged', {
+        flags: changedFlags,
+        timestamp: new Date().toISOString()
+      });
+    }
+  }
+
+  /**
+   * Clear evaluation cache for specific flags
+   * @private
+   * @param {string[]} flagKeys - Array of flag keys to clear cache for
+   */
+  clearEvaluationCacheForFlags(flagKeys) {
+    if (!this.cache) {
+      return;
+    }
+
+    this.log(`Clearing evaluation cache for flags: ${flagKeys.join(', ')}`);
+
+    // Clear all evaluation cache entries for the specified flags
+    if (this.cache.adapter && typeof this.cache.adapter.keys === 'function') {
+      const allKeys = this.cache.adapter.keys();
+      const keysToDelete = [];
+
+      for (const key of allKeys) {
+        if (key.startsWith('eval:')) {
+          // Extract flag key from cache key format: eval:{flagKey}:{userId}
+          const keyParts = key.split(':');
+          if (keyParts.length >= 2) {
+            const cachedFlagKey = keyParts[1];
+            if (flagKeys.includes(cachedFlagKey)) {
+              keysToDelete.push(key);
+            }
+          }
+        }
+      }
+
+      keysToDelete.forEach(key => this.cache.delete(key));
+    } else {
+      // Fallback: cache adapter doesn't support targeted clearing
+      this.log('Cache adapter does not support keys(), skipping targeted cache clear');
+    }
+  }
+
+  /**
+   * Stop rollout stage polling
+   * @private
+   */
+  stopRolloutStagePolling() {
+    if (this.rolloutStageCheckInterval) {
+      clearInterval(this.rolloutStageCheckInterval);
+      this.rolloutStageCheckInterval = null;
+      this.log('Stopped rollout stage polling');
+    }
+  }
+
+  /**
    * Log debug messages
    * @private
    */
@@ -439,6 +578,9 @@ export class ToggleCraftClient {
    */
   destroy() {
     this.log('Destroying client instance');
+
+    // Stop rollout stage polling
+    this.stopRolloutStagePolling();
 
     // Handle cleanup based on connection type
     if (this.usingSharedConnection && this.connection) {
@@ -459,7 +601,8 @@ export class ToggleCraftClient {
       flagsUpdated: [],
       error: [],
       disconnected: [],
-      reconnecting: []
+      reconnecting: [],
+      rolloutStageChanged: []
     };
 
     // Clear references
