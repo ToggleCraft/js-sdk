@@ -20,11 +20,8 @@ export class ToggleCraftClient {
     if (!config.websocketUrl) {
       throw new Error('websocketUrl is required');
     }
-    if (!config.projectKey) {
-      throw new Error('projectKey is required');
-    }
-    if (!config.environmentKey) {
-      throw new Error('environmentKey is required');
+    if (!config.sdkKey) {
+      throw new Error('sdkKey is required');
     }
 
     this.config = {
@@ -91,8 +88,7 @@ export class ToggleCraftClient {
       // Create dedicated connection (when shareConnection is false)
       this.connection = new WebSocketConnection({
         url: this.config.websocketUrl,
-        projectKey: this.config.projectKey,
-        environmentKey: this.config.environmentKey,
+        sdkKey: this.config.sdkKey,
         reconnectInterval: this.config.reconnectInterval,
         maxReconnectInterval: this.config.maxReconnectInterval,
         maxReconnectAttempts: this.config.maxReconnectAttempts,

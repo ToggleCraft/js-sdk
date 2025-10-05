@@ -1,7 +1,7 @@
 /**
  * Connection pool manager for WebSocket connections
  * Ensures that multiple SDK instances can share the same WebSocket connection
- * when connecting to the same project/environment combination
+ * when using the same SDK key
  */
 
 import { SharedWebSocketConnection } from './shared-websocket-connection.js';
@@ -12,7 +12,7 @@ import { SharedWebSocketConnection } from './shared-websocket-connection.js';
 export class ConnectionPool {
   /**
    * Static map of active connections
-   * Key format: "websocketUrl:projectKey:environmentKey" or custom key
+   * Key format: "websocketUrl:sdkKey" or custom key
    * @type {Map<string, SharedWebSocketConnection>}
    */
   static connections = new Map();
@@ -35,8 +35,8 @@ export class ConnectionPool {
     }
 
     // Generate key from connection parameters
-    const { websocketUrl, projectKey, environmentKey } = config;
-    return `${websocketUrl}:${projectKey}:${environmentKey}`;
+    const { websocketUrl, sdkKey } = config;
+    return `${websocketUrl}:${sdkKey}`;
   }
 
   /**

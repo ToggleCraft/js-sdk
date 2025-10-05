@@ -6,8 +6,7 @@
 /**
  * @typedef {Object} ClientConfig
  * @property {string} websocketUrl - The WebSocket endpoint URL
- * @property {string} projectKey - The project key
- * @property {string} environmentKey - The environment key
+ * @property {string} sdkKey - The SDK key for authentication
  * @property {boolean} [enableCache=true] - Whether to enable caching
  * @property {'memory'|'localStorage'} [cacheAdapter='memory'] - Cache storage adapter
  * @property {number} [cacheTTL=300000] - Cache time-to-live in milliseconds (5 minutes)

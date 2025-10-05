@@ -9,8 +9,7 @@ export class WebSocketConnection {
   /**
    * @param {Object} options
    * @param {string} options.url - WebSocket URL
-   * @param {string} options.projectKey - Project key
-   * @param {string} options.environmentKey - Environment key
+   * @param {string} options.sdkKey - SDK key for authentication
    * @param {number} [options.reconnectInterval=1000] - Initial reconnect interval
    * @param {number} [options.maxReconnectInterval=30000] - Maximum reconnect interval
    * @param {number} [options.maxReconnectAttempts=10] - Maximum reconnection attempts
@@ -22,8 +21,7 @@ export class WebSocketConnection {
    */
   constructor(options) {
     this.url = options.url;
-    this.projectKey = options.projectKey;
-    this.environmentKey = options.environmentKey;
+    this.sdkKey = options.sdkKey;
     this.reconnectInterval = options.reconnectInterval || 1000;
     this.maxReconnectInterval = options.maxReconnectInterval || 30000;
     this.maxReconnectAttempts = options.maxReconnectAttempts || 10;
@@ -44,8 +42,7 @@ export class WebSocketConnection {
     this.shouldReconnect = true;
     this.channelIdentifier = JSON.stringify({
       channel: 'FlagsChannel',
-      project_key: this.projectKey,
-      environment_key: this.environmentKey
+      sdk_key: this.sdkKey
     });
 
     // Check for WebSocket support
@@ -92,7 +89,7 @@ export class WebSocketConnection {
     return new Promise((resolve, reject) => {
       try {
         this.log('Connecting to', this.url);
-        this.ws = new this.WebSocketClass(this.url);
+        this.ws = new this.WebSocketClass(this.url, 'actioncable-v1-ext-json');
 
         const connectionTimeout = setTimeout(() => {
           reject(new Error('Connection timeout'));
@@ -154,11 +151,12 @@ export class WebSocketConnection {
       case 'reject_subscription':
         this.log('Subscription rejected');
         this.subscribed = false;
-        this.onError(new Error('Subscription rejected - check your project and environment keys'));
+        this.onError(new Error('Subscription rejected - check your SDK key'));
         break;
 
       case 'ping':
-        this.log('Ping received');
+        this.log('Ping received, sending pong');
+        this.sendPong();
         break;
 
       default:
@@ -192,6 +190,24 @@ export class WebSocketConnection {
 
     this.log('Subscribing with:', subscribeMessage);
     this.ws.send(JSON.stringify(subscribeMessage));
+  }
+
+  /**
+   * Send a pong response to AnyCable-Go
+   * Required for AnyCable's pong timeout feature to detect broken connections
+   * @private
+   */
+  sendPong() {
+    if (!this.ws || this.ws.readyState !== 1) {
+      return;
+    }
+
+    const pongMessage = {
+      command: 'pong'
+    };
+
+    this.log('Sending pong');
+    this.ws.send(JSON.stringify(pongMessage));
   }
 
   /**
