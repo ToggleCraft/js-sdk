@@ -101,7 +101,7 @@ describe('Connection Pooling', () => {
     it('multiple clients share the same WebSocket connection', async() => {
       const config = {
         websocketUrl: 'ws://localhost:8080/cable',
-        sdkKey: 'test-sdk-key',
+        sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
         debug: false
       };
 
@@ -158,7 +158,7 @@ describe('Connection Pooling', () => {
     it('shareConnection: false creates dedicated connection', async() => {
       const config = {
         websocketUrl: 'ws://localhost:8080/cable',
-        sdkKey: 'test-sdk-key',
+        sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
         shareConnection: false
       };
 
@@ -183,7 +183,7 @@ describe('Connection Pooling', () => {
     it('connection closes when last client disconnects', async() => {
       const config = {
         websocketUrl: 'ws://localhost:8080/cable',
-        sdkKey: 'test-sdk-key'
+        sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       };
 
       const client1 = new ToggleCraftClient(config);
@@ -217,7 +217,7 @@ describe('Connection Pooling', () => {
     it('new client receives cached flags immediately', async() => {
       const config = {
         websocketUrl: 'ws://localhost:8080/cable',
-        sdkKey: 'test-sdk-key'
+        sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       };
 
       // Create and connect first client
@@ -253,7 +253,7 @@ describe('Connection Pooling', () => {
     it('all clients receive flag updates', async() => {
       const config = {
         websocketUrl: 'ws://localhost:8080/cable',
-        sdkKey: 'test-sdk-key'
+        sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       };
 
       const client1 = new ToggleCraftClient(config);
@@ -342,7 +342,7 @@ describe('Connection Pooling', () => {
     it('connection errors propagate to all clients', async() => {
       const config = {
         websocketUrl: 'ws://localhost:8080/cable',
-        sdkKey: 'test-sdk-key'
+        sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       };
 
       const client1 = new ToggleCraftClient(config);
@@ -427,7 +427,7 @@ describe('Connection Pooling', () => {
     it('no memory leaks when creating and destroying many clients', async() => {
       const config = {
         websocketUrl: 'ws://localhost:8080/cable',
-        sdkKey: 'test-sdk-key'
+        sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       };
 
       // Create and destroy many clients
@@ -475,7 +475,7 @@ describe('Connection Pool Edge Cases', () => {
   it('handles rapid client creation and destruction', async() => {
     const config = {
       websocketUrl: 'ws://localhost:8080/cable',
-      sdkKey: 'test-sdk-key'
+      sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
     };
 
     const clients = [];

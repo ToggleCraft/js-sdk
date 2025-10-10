@@ -31,6 +31,7 @@ export class ToggleCraftClient {
       reconnectInterval: 1000,
       maxReconnectInterval: 30000,
       maxReconnectAttempts: 10,
+      slowReconnectInterval: 60000, // 60 seconds for slow mode
       shareConnection: true, // Enable connection pooling by default
       debug: false,
       enableRolloutStagePolling: true,
@@ -99,6 +100,7 @@ export class ToggleCraftClient {
         reconnectInterval: this.config.reconnectInterval,
         maxReconnectInterval: this.config.maxReconnectInterval,
         maxReconnectAttempts: this.config.maxReconnectAttempts,
+        slowReconnectInterval: this.config.slowReconnectInterval,
         debug: this.config.debug,
         onMessage: this.handleFlagsUpdate.bind(this),
         onConnect: this.handleConnect.bind(this),

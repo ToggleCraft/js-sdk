@@ -15,8 +15,7 @@ import { ToggleCraftClient } from '../src/index.js';
 // Configuration
 const config = {
   websocketUrl: 'ws://localhost:8080/cable',
-  projectKey: 'demo-project',
-  environmentKey: 'development',
+  sdkKey: 'demo-sdk-key',
   enableCache: true,
   cacheAdapter: 'memory', // Use memory in Node.js
   debug: true
@@ -172,8 +171,7 @@ async function main() {
   console.log('');
   console.log('Configuration:');
   console.log(`  WebSocket URL: ${config.websocketUrl}`);
-  console.log(`  Project: ${config.projectKey}`);
-  console.log(`  Environment: ${config.environmentKey}`);
+  console.log(`  SDK Key: ${config.sdkKey}`);
   console.log('');
 
   try {

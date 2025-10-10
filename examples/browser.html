@@ -126,16 +126,7 @@
       <label>WebSocket URL: <input type="text" id="wsUrl" value="ws://localhost:8080/cable" style="width: 300px;"></label>
     </div>
     <div>
-      <label>Project Key: <input type="text" id="projectKey" value="demo-project" placeholder="your-project-key"></label>
-    </div>
-    <div>
-      <label>Environment:
-        <select id="environmentKey">
-          <option value="development">Development</option>
-          <option value="staging">Staging</option>
-          <option value="production">Production</option>
-        </select>
-      </label>
+      <label>SDK Key: <input type="text" id="sdkKey" value="demo-sdk-key" placeholder="your-sdk-key" style="width: 300px;"></label>
     </div>
     <div style="margin-top: 15px;">
       <button id="connectBtn" onclick="connect()">Connect</button>
@@ -171,11 +162,10 @@
     // Make functions available globally for onclick handlers
     window.connect = async function() {
       const wsUrl = document.getElementById('wsUrl').value;
-      const projectKey = document.getElementById('projectKey').value;
-      const environmentKey = document.getElementById('environmentKey').value;
+      const sdkKey = document.getElementById('sdkKey').value;
 
-      if (!projectKey) {
-        logMessage('Please enter a project key', 'error');
+      if (!sdkKey) {
+        logMessage('Please enter an SDK key', 'error');
         return;
       }
 
@@ -184,8 +174,7 @@
 
         client = new ToggleCraftClient({
           websocketUrl: wsUrl,
-          projectKey: projectKey,
-          environmentKey: environmentKey,
+          sdkKey: sdkKey,
           enableCache: true,
           cacheAdapter: 'localStorage',
           debug: true

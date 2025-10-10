@@ -51,8 +51,7 @@ import { ToggleCraftClient } from '@togglecraft/js-sdk';
 // Initialize client
 const client = new ToggleCraftClient({
   websocketUrl: 'ws://localhost:8080/cable',
-  projectKey: 'your-project-key',
-  environmentKey: 'production',
+  sdkKey: 'your-sdk-key',
   enableCache: true,
   cacheAdapter: 'localStorage'
 });
@@ -82,8 +81,7 @@ import { ToggleCraftClient } from '@togglecraft/js-sdk';
 
 const client = new ToggleCraftClient({
   websocketUrl: 'ws://your-server:8080/cable',
-  projectKey: 'your-project-key',
-  environmentKey: 'production',
+  sdkKey: 'your-sdk-key',
   enableCache: true,
   cacheAdapter: 'memory' // Use memory cache in Node.js
 });
@@ -102,16 +100,26 @@ if (client.isEnabled('feature-flag', context)) {
 const client = new ToggleCraftClient({
   // Required
   websocketUrl: 'ws://localhost:8080/cable',  // WebSocket server URL
-  projectKey: 'your-project-key',             // Your project key
-  environmentKey: 'production',               // Environment (development, staging, production)
+  sdkKey: 'your-sdk-key',                     // Your SDK key
 
-  // Optional
+  // Optional - Caching
   enableCache: true,                          // Enable caching (default: true)
   cacheAdapter: 'memory',                     // 'memory' or 'localStorage' (default: 'memory')
   cacheTTL: 300000,                          // Cache TTL in ms (default: 5 minutes)
-  reconnectInterval: 1000,                   // Initial reconnect interval in ms
-  maxReconnectInterval: 30000,              // Maximum reconnect interval in ms
-  maxReconnectAttempts: 10,                 // Maximum reconnection attempts
+
+  // Optional - Connection
+  reconnectInterval: 1000,                   // Initial reconnect interval in ms (default: 1s)
+  maxReconnectInterval: 30000,              // Maximum reconnect interval for exponential backoff (default: 30s)
+  maxReconnectAttempts: 10,                 // Max fast reconnection attempts before slow mode (default: 10)
+  slowReconnectInterval: 60000,             // Slow reconnection interval after max attempts (default: 60s)
+  shareConnection: true,                    // Share WebSocket connections between instances (default: true)
+  connectionPoolKey: undefined,             // Custom connection pool key (advanced use only)
+
+  // Optional - Rollout Stage Polling
+  enableRolloutStagePolling: true,          // Auto-detect rollout stage changes (default: true)
+  rolloutStageCheckInterval: 60000,         // Check interval in ms (default: 60 seconds)
+
+  // Optional - Debugging
   debug: false                               // Enable debug logging
 });
 ```
@@ -231,6 +239,7 @@ The client extends an event emitter pattern for real-time updates.
 
 - `ready` - Fired when client is ready with initial flags
 - `flagsUpdated` - Fired when flags are updated
+- `rolloutStageChanged` - Fired when scheduled rollout stages transition
 - `error` - Fired on errors
 - `disconnected` - Fired when disconnected from server
 - `reconnecting` - Fired when attempting to reconnect
@@ -239,6 +248,13 @@ The client extends an event emitter pattern for real-time updates.
 // Add event listener
 client.on('flagsUpdated', (flags) => {
   console.log('Flags updated:', flags);
+});
+
+// Listen for rollout stage changes
+client.on('rolloutStageChanged', (data) => {
+  console.log('Rollout stages changed:', data.flags);
+  // data.flags: [{ key: 'flag-name', oldPercentage: 25, newPercentage: 50 }]
+  // data.timestamp: ISO timestamp
 });
 
 // One-time listener
@@ -350,6 +366,136 @@ const client = new ToggleCraftClient({
 });
 ```
 
+## Advanced Features
+
+### Connection Pooling
+
+By default, the SDK automatically shares WebSocket connections between multiple client instances with the same `websocketUrl` and `sdkKey`. This reduces resource usage and improves performance when you have multiple SDK instances in your application.
+
+```javascript
+// These two instances will share the same WebSocket connection
+const client1 = new ToggleCraftClient({
+  websocketUrl: 'ws://localhost:8080/cable',
+  sdkKey: 'my-sdk-key',
+  shareConnection: true  // default
+});
+
+const client2 = new ToggleCraftClient({
+  websocketUrl: 'ws://localhost:8080/cable',
+  sdkKey: 'my-sdk-key',
+  shareConnection: true  // default
+});
+```
+
+**When to disable connection pooling:**
+- You need completely isolated connections for testing
+- You're implementing custom reconnection logic
+- You need different connection parameters per instance
+
+```javascript
+const client = new ToggleCraftClient({
+  websocketUrl: 'ws://localhost:8080/cable',
+  sdkKey: 'my-sdk-key',
+  shareConnection: false  // Use dedicated connection
+});
+```
+
+### Hybrid Reconnection Strategy
+
+The SDK uses a **hybrid reconnection approach** that never gives up trying to reconnect, making it resilient to extended backend outages.
+
+**How it works:**
+
+1. **Fast Reconnection Phase** (first 10 attempts by default):
+   - Uses exponential backoff: 1s → 2s → 4s → 8s → ... → max 30s
+   - Tries to reconnect quickly during brief interruptions
+   - Takes ~3 minutes total before switching to slow mode
+
+2. **Slow Reconnection Phase** (after max fast attempts):
+   - Switches to a slower, indefinite reconnection mode
+   - Tries to reconnect every 60 seconds (configurable) forever
+   - Ensures the client will eventually recover from extended outages
+
+**Example Timeline:**
+```
+00:00 - Backend goes down
+00:01 - Fast reconnection attempts (1s, 2s, 4s, ...)
+03:00 - Switch to slow reconnection mode (every 60s)
+10:00 - Backend comes back up
+10:01 - Client reconnects successfully ✓
+```
+
+**Configuration:**
+```javascript
+const client = new ToggleCraftClient({
+  websocketUrl: 'ws://localhost:8080/cable',
+  sdkKey: 'my-sdk-key',
+  maxReconnectAttempts: 10,      // Fast attempts before slow mode
+  slowReconnectInterval: 60000,  // Slow mode interval (60 seconds)
+  maxReconnectInterval: 30000    // Max interval during fast mode
+});
+```
+
+**Benefits:**
+- ✅ No permanent disconnection after brief outages
+- ✅ Automatic recovery from extended backend downtime
+- ✅ Efficient reconnection during deployments
+- ✅ No manual intervention required
+
+### Rollout Stage Polling
+
+The SDK automatically detects when scheduled rollout stages become active. This enables time-based gradual rollouts without server intervention.
+
+**How it works:**
+- Every 60 seconds (configurable), the SDK checks if any rollout stages have transitioned
+- When a stage becomes active, cached evaluations are cleared
+- The `rolloutStageChanged` event is emitted with details
+
+```javascript
+const client = new ToggleCraftClient({
+  websocketUrl: 'ws://localhost:8080/cable',
+  sdkKey: 'my-sdk-key',
+  enableRolloutStagePolling: true,      // default
+  rolloutStageCheckInterval: 60000      // 60 seconds (default)
+});
+
+// Listen for stage transitions
+client.on('rolloutStageChanged', (data) => {
+  console.log('Rollout stages changed at:', data.timestamp);
+  data.flags.forEach(flag => {
+    console.log(`${flag.key}: ${flag.oldPercentage}% → ${flag.newPercentage}%`);
+  });
+
+  // Re-evaluate your flags or refresh UI
+  refreshFeatureState();
+});
+```
+
+**Example rollout schedule:**
+```javascript
+// Server-side flag configuration with scheduled stages:
+{
+  type: 'percentage',
+  rollout_stages: [
+    { percentage: 10, start_at: '2024-01-01T00:00:00Z' },  // 10% at launch
+    { percentage: 25, start_at: '2024-01-02T00:00:00Z' },  // 25% after 1 day
+    { percentage: 50, start_at: '2024-01-05T00:00:00Z' },  // 50% after 4 days
+    { percentage: 100, start_at: '2024-01-10T00:00:00Z' }  // 100% after 9 days
+  ]
+}
+```
+
+The SDK will automatically detect and apply these percentage changes as each stage's `start_at` time arrives.
+
+**Disabling automatic polling:**
+```javascript
+const client = new ToggleCraftClient({
+  websocketUrl: 'ws://localhost:8080/cable',
+  sdkKey: 'my-sdk-key',
+  enableRolloutStagePolling: false  // Disable automatic checks
+});
+```
+
 ## Examples
 
 ### React Hook
@@ -360,8 +506,7 @@ import { ToggleCraftClient } from '@togglecraft/js-sdk';
 
 const client = new ToggleCraftClient({
   websocketUrl: 'ws://localhost:8080/cable',
-  projectKey: 'your-project',
-  environmentKey: 'production'
+  sdkKey: 'your-sdk-key'
 });
 
 function useFeatureFlag(flagKey, context = {}) {
@@ -405,8 +550,7 @@ import { ToggleCraftClient } from '@togglecraft/js-sdk';
 
 const flagClient = new ToggleCraftClient({
   websocketUrl: 'ws://localhost:8080/cable',
-  projectKey: 'backend-project',
-  environmentKey: process.env.NODE_ENV
+  sdkKey: process.env.TOGGLECRAFT_SDK_KEY
 });
 
 // Initialize on startup

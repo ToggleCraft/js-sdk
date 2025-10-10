@@ -143,6 +143,7 @@ export class SharedWebSocketConnection {
       reconnectInterval: this.config.reconnectInterval,
       maxReconnectInterval: this.config.maxReconnectInterval,
       maxReconnectAttempts: this.config.maxReconnectAttempts,
+      slowReconnectInterval: this.config.slowReconnectInterval,
       debug: this.debug,
       onMessage: this.handleMessage.bind(this),
       onConnect: this.handleConnect.bind(this),
