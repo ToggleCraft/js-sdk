@@ -6,7 +6,7 @@ import { WebSocketConnection } from './websocket-connection.js';
 import { ConnectionPool } from './connection-pool.js';
 import { Evaluator } from './evaluator.js';
 import { Cache } from './cache.js';
-import { createCacheKey, debounce } from './utils.js';
+import { createCacheKey, debounce, generateJitter } from './utils.js';
 
 /**
  * ToggleCraft JavaScript SDK Client
@@ -36,6 +36,7 @@ export class ToggleCraftClient {
       debug: false,
       enableRolloutStagePolling: true,
       rolloutStageCheckInterval: 60000, // 60 seconds
+      fetchJitter: 1500, // Max jitter in ms (0-1500ms) to prevent thundering herd on updates
       ...config
     };
 
@@ -59,6 +60,11 @@ export class ToggleCraftClient {
     // State
     this.ready = false;
     this.flags = {};
+    this.currentVersion = null;
+    this.baseApiUrl = null; // Store base URL to construct versioned URLs
+
+    // HTTP fetch state
+    this.fetchInProgress = false;
 
     // Rollout stage polling
     this.rolloutStageCheckInterval = null;
@@ -196,35 +202,158 @@ export class ToggleCraftClient {
    * Handle flag updates from WebSocket
    * @private
    */
-  handleFlagsUpdate(payload) {
-    this.log('Received flags update:', payload);
+  async handleFlagsUpdate(payload) {
+    this.log('Received message:', payload);
 
-    if (payload.flags) {
-      this.flags = payload.flags;
-      this.evaluator.updateFlags(payload.flags);
-
-      // Update cache
-      if (this.cache) {
-        this.cache.setAllFlags(payload.flags);
-      }
-
-      // Initialize rollout stage tracking for percentage flags
-      this.initializeRolloutStageTracking();
-
-      // Mark as ready on first update
-      if (!this.ready) {
-        this.ready = true;
-        this.emit('ready');
-
-        // Start rollout stage polling after first flags received
-        if (this.config.enableRolloutStagePolling) {
-          this.startRolloutStagePolling();
-        }
-      }
-
-      // Emit flags updated event
-      this.emitFlagsUpdated();
+    // Handle version update notification (new etag-based architecture)
+    if (payload.type === 'version_update') {
+      await this.handleVersionUpdate(payload);
+      return;
     }
+
+    // Handle full flags payload (fallback or cached)
+    if (payload.flags) {
+      this.processFlagsPayload(payload);
+    }
+  }
+
+  /**
+   * Handle version update notification from WebSocket
+   * @private
+   */
+  async handleVersionUpdate(data) {
+    const { version, api_url } = data;
+
+    // Extract base URL from versioned URL on first message
+    if (api_url && !this.baseApiUrl) {
+      // Parse versioned URL to get base: /api/v1/flags/project/env/v/42 -> /api/v1/flags/project/env
+      const match = api_url.match(/(.+)\/v\/\d+$/);
+      this.baseApiUrl = match ? match[1] : api_url;
+    }
+
+    // Check if we already have this version
+    if (this.currentVersion === version) {
+      this.log('Already have version', version);
+      return;
+    }
+
+    this.log('New version available:', {
+      old: this.currentVersion,
+      new: version,
+      changed_flag: data.changed_flag
+    });
+
+    // Apply jitter to prevent thundering herd
+    // When thousands of clients receive version update simultaneously,
+    // jitter spreads out the fetch requests over 0-1500ms
+    const jitter = generateJitter(this.config.fetchJitter);
+
+    if (jitter > 0) {
+      this.log(`Applying ${jitter}ms jitter before fetching to prevent thundering herd`);
+      await new Promise(resolve => setTimeout(resolve, jitter));
+    }
+
+    // Fetch new version via HTTP (after jitter delay)
+    await this.fetchFlagsViaHttp(version);
+  }
+
+  /**
+   * Fetch flags via HTTP using versioned URL
+   * Server will automatically redirect if version is outdated
+   * @private
+   */
+  async fetchFlagsViaHttp(version) {
+    // Prevent concurrent fetches
+    if (this.fetchInProgress) {
+      this.log('Fetch already in progress, skipping');
+      return;
+    }
+
+    if (!this.baseApiUrl) {
+      this.log('API URL not available yet, cannot fetch');
+      return;
+    }
+
+    this.fetchInProgress = true;
+
+    try {
+      // Build versioned URL
+      const versionedUrl = `${this.baseApiUrl}/v/${version}`;
+
+      this.log('Fetching flags from', versionedUrl);
+
+      // Fetch with automatic redirect following
+      const response = await fetch(versionedUrl, {
+        method: 'GET',
+        headers: { 'Accept': 'application/json' },
+        redirect: 'follow'  // Automatically follow 307 redirects
+      });
+
+      // Handle errors
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+
+      // Parse payload
+      const payload = await response.json();
+
+      // Process flags
+      this.processFlagsPayload(payload);
+
+      this.log('Flags updated via HTTP', {
+        version: payload.version,
+        flagCount: Object.keys(payload.flags || {}).length
+      });
+
+    } catch (error) {
+      this.log('Failed to fetch flags via HTTP:', error);
+      this.handleError({
+        type: 'fetch_failed',
+        message: error.message,
+        error: error
+      });
+
+    } finally {
+      this.fetchInProgress = false;
+    }
+  }
+
+  /**
+   * Process a full flags payload (from HTTP or WebSocket)
+   * @private
+   */
+  processFlagsPayload(payload) {
+    this.log('Processing flags payload');
+
+    this.flags = payload.flags;
+    this.evaluator.updateFlags(payload.flags);
+
+    // Update version tracking
+    if (payload.version !== undefined) {
+      this.currentVersion = payload.version;
+    }
+
+    // Update cache
+    if (this.cache) {
+      this.cache.setAllFlags(payload.flags);
+    }
+
+    // Initialize rollout stage tracking for percentage flags
+    this.initializeRolloutStageTracking();
+
+    // Mark as ready on first update
+    if (!this.ready) {
+      this.ready = true;
+      this.emit('ready');
+
+      // Start rollout stage polling after first flags received
+      if (this.config.enableRolloutStagePolling) {
+        this.startRolloutStagePolling();
+      }
+    }
+
+    // Emit flags updated event
+    this.emitFlagsUpdated();
   }
 
   /**
