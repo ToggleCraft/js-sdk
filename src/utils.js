@@ -181,3 +181,16 @@ export function debounce(func, wait) {
     timeout = setTimeout(later, wait);
   };
 }
+
+/**
+ * Generate random jitter delay to prevent thundering herd
+ * When many clients receive a version update simultaneously, jitter ensures
+ * they don't all fetch the new version at exactly the same time, reducing
+ * server load spikes.
+ *
+ * @param {number} [maxJitter=1500] - Maximum jitter in milliseconds
+ * @returns {number} Random delay between 0 and maxJitter
+ */
+export function generateJitter(maxJitter = 1500) {
+  return Math.floor(Math.random() * maxJitter);
+}
