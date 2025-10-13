@@ -2,7 +2,7 @@
  * Main ToggleCraft client class
  */
 
-import { WebSocketConnection } from './websocket-connection.js';
+import { SSEConnection } from './sse-connection.js';
 import { ConnectionPool } from './connection-pool.js';
 import { Evaluator } from './evaluator.js';
 import { Cache } from './cache.js';
@@ -17,8 +17,8 @@ export class ToggleCraftClient {
    * @param {import('./types.js').ClientConfig} config - Client configuration
    */
   constructor(config) {
-    if (!config.websocketUrl) {
-      throw new Error('websocketUrl is required');
+    if (!config.url) {
+      throw new Error('url is required');
     }
     if (!config.sdkKey) {
       throw new Error('sdkKey is required');
@@ -97,16 +97,18 @@ export class ToggleCraftClient {
       this.connection = sharedConnection;
       this.usingSharedConnection = true;
 
-      this.log('Using shared WebSocket connection');
+      this.log('Using shared SSE connection');
     } else {
-      // Create dedicated connection (when shareConnection is false)
-      this.connection = new WebSocketConnection({
-        url: this.config.websocketUrl,
+      // Create dedicated SSE connection (when shareConnection is false)
+      this.connection = new SSEConnection({
+        url: this.config.url,
         sdkKey: this.config.sdkKey,
         reconnectInterval: this.config.reconnectInterval,
         maxReconnectInterval: this.config.maxReconnectInterval,
         maxReconnectAttempts: this.config.maxReconnectAttempts,
         slowReconnectInterval: this.config.slowReconnectInterval,
+        heartbeatInterval: this.config.heartbeatInterval || 300000, // 5 minutes
+        heartbeatUrl: this.config.heartbeatUrl,
         debug: this.config.debug,
         onMessage: this.handleFlagsUpdate.bind(this),
         onConnect: this.handleConnect.bind(this),
@@ -115,12 +117,12 @@ export class ToggleCraftClient {
       });
       this.usingSharedConnection = false;
 
-      this.log('Using dedicated WebSocket connection');
+      this.log('Using dedicated SSE connection');
     }
   }
 
   /**
-   * Connect to the WebSocket server
+   * Connect to the SSE server
    * @returns {Promise<void>}
    */
   async connect() {
@@ -135,7 +137,7 @@ export class ToggleCraftClient {
         }
       }
 
-      // Connect to WebSocket
+      // Connect to SSE server
       // For shared connections, pass this client to be registered
       if (this.usingSharedConnection) {
         await this.connection.connect(this);
@@ -151,10 +153,10 @@ export class ToggleCraftClient {
   }
 
   /**
-   * Disconnect from the WebSocket server
+   * Disconnect from the SSE server
    */
   disconnect() {
-    this.log('Disconnecting from WebSocket');
+    this.log('Disconnecting from SSE');
 
     // Stop rollout stage polling
     this.stopRolloutStagePolling();
@@ -164,7 +166,7 @@ export class ToggleCraftClient {
   }
 
   /**
-   * Reconnect to the WebSocket server
+   * Reconnect to the SSE server
    * @returns {Promise<void>}
    */
   async reconnect() {
@@ -173,15 +175,15 @@ export class ToggleCraftClient {
   }
 
   /**
-   * Handle WebSocket connection
+   * Handle SSE connection
    * @private
    */
   handleConnect() {
-    this.log('WebSocket connected');
+    this.log('SSE connected');
   }
 
   /**
-   * Handle WebSocket disconnection
+   * Handle SSE disconnection
    * @private
    */
   handleDisconnect() {
@@ -199,13 +201,13 @@ export class ToggleCraftClient {
   }
 
   /**
-   * Handle flag updates from WebSocket
+   * Handle flag updates from SSE
    * @private
    */
   async handleFlagsUpdate(payload) {
     this.log('Received message:', payload);
 
-    // Handle version update notification (new etag-based architecture)
+    // Handle version update notification (version-based architecture)
     if (payload.type === 'version_update') {
       await this.handleVersionUpdate(payload);
       return;
@@ -218,7 +220,7 @@ export class ToggleCraftClient {
   }
 
   /**
-   * Handle version update notification from WebSocket
+   * Handle version update notification from SSE
    * @private
    */
   async handleVersionUpdate(data) {
@@ -486,7 +488,7 @@ export class ToggleCraftClient {
   }
 
   /**
-   * Check if connected to WebSocket
+   * Check if connected to SSE server
    * @returns {boolean}
    */
   isConnected() {

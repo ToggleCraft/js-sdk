@@ -1,14 +1,14 @@
 /**
- * Shared WebSocket connection wrapper
- * Manages a single WebSocket connection that can be shared by multiple SDK clients
+ * Shared SSE connection wrapper
+ * Manages a single SSE connection that can be shared by multiple SDK clients
  */
 
-import { WebSocketConnection } from './websocket-connection.js';
+import { SSEConnection } from './sse-connection.js';
 
 /**
- * SharedWebSocketConnection wraps a WebSocketConnection to support multiple clients
+ * SharedSSEConnection wraps an SSEConnection to support multiple clients
  */
-export class SharedWebSocketConnection {
+export class SharedSSEConnection {
   /**
    * @param {Object} config - Connection configuration
    * @param {string} poolKey - Unique key for this connection in the pool
@@ -34,8 +34,8 @@ export class SharedWebSocketConnection {
     this.log(`Adding client to shared connection (${this.clients.size + 1} total clients)`);
     this.clients.add(client);
 
-    // If connection is already established and subscribed, simulate the full initialization flow
-    if (this.isSubscribed() && this.lastPayload) {
+    // If connection is already established, simulate the full initialization flow
+    if (this.isConnected() && this.lastPayload) {
       this.log('Connection already established - simulating initialization for new client');
 
       // Return a promise that resolves after simulating initialization
@@ -81,7 +81,7 @@ export class SharedWebSocketConnection {
   }
 
   /**
-   * Connect to the WebSocket server
+   * Connect to the SSE server
    * @param {Object} [clientToAdd] - Client to add when connecting
    * @returns {Promise<void>}
    */
@@ -129,21 +129,23 @@ export class SharedWebSocketConnection {
   }
 
   /**
-   * Create the actual WebSocket connection
+   * Create the actual SSE connection
    * @private
    * @returns {Promise<void>}
    */
   async createConnection() {
-    this.log('Creating new WebSocket connection');
+    this.log('Creating new SSE connection');
 
-    // Create the underlying WebSocket connection
-    this.connection = new WebSocketConnection({
-      url: this.config.websocketUrl,
+    // Create the underlying SSE connection
+    this.connection = new SSEConnection({
+      url: this.config.url,
       sdkKey: this.config.sdkKey,
       reconnectInterval: this.config.reconnectInterval,
       maxReconnectInterval: this.config.maxReconnectInterval,
       maxReconnectAttempts: this.config.maxReconnectAttempts,
       slowReconnectInterval: this.config.slowReconnectInterval,
+      heartbeatInterval: this.config.heartbeatInterval || 300000,
+      heartbeatUrl: this.config.heartbeatUrl,
       debug: this.debug,
       onMessage: this.handleMessage.bind(this),
       onConnect: this.handleConnect.bind(this),
@@ -151,12 +153,12 @@ export class SharedWebSocketConnection {
       onError: this.handleError.bind(this)
     });
 
-    // Connect to the WebSocket server
+    // Connect to the SSE server
     return this.connection.connect();
   }
 
   /**
-   * Disconnect from the WebSocket server
+   * Disconnect from the SSE server
    */
   disconnect() {
     // Only disconnect if explicitly called by all clients
@@ -178,7 +180,7 @@ export class SharedWebSocketConnection {
   }
 
   /**
-   * Reconnect to the WebSocket server
+   * Reconnect to the SSE server
    * @returns {Promise<void>}
    */
   async reconnect() {
@@ -199,7 +201,7 @@ export class SharedWebSocketConnection {
   }
 
   /**
-   * Handle incoming messages from WebSocket
+   * Handle incoming messages from SSE
    * @private
    */
   handleMessage(payload) {
@@ -223,11 +225,11 @@ export class SharedWebSocketConnection {
   }
 
   /**
-   * Handle WebSocket connection
+   * Handle SSE connection
    * @private
    */
   handleConnect() {
-    this.log('WebSocket connected');
+    this.log('SSE connected');
 
     // Notify all clients
     this.clients.forEach(client => {
@@ -242,11 +244,11 @@ export class SharedWebSocketConnection {
   }
 
   /**
-   * Handle WebSocket disconnection
+   * Handle SSE disconnection
    * @private
    */
   handleDisconnect() {
-    this.log('WebSocket disconnected');
+    this.log('SSE disconnected');
 
     // Notify all clients
     this.clients.forEach(client => {
@@ -261,11 +263,11 @@ export class SharedWebSocketConnection {
   }
 
   /**
-   * Handle WebSocket errors
+   * Handle SSE errors
    * @private
    */
   handleError(error) {
-    this.log('WebSocket error:', error);
+    this.log('SSE error:', error);
 
     // Broadcast error to all clients
     this.clients.forEach(client => {
@@ -305,14 +307,6 @@ export class SharedWebSocketConnection {
   }
 
   /**
-   * Check if subscribed to channel
-   * @returns {boolean}
-   */
-  isSubscribed() {
-    return this.connection && this.connection.isSubscribed();
-  }
-
-  /**
    * Get the number of connected clients
    * @returns {number}
    */
@@ -345,9 +339,9 @@ export class SharedWebSocketConnection {
    */
   log(...args) {
     if (this.debug) {
-      console.log(`[ToggleCraft SharedConnection ${this.poolKey}]`, ...args);
+      console.log(`[ToggleCraft SharedSSEConnection ${this.poolKey}]`, ...args);
     }
   }
 }
 
-export default SharedWebSocketConnection;
+export default SharedSSEConnection;

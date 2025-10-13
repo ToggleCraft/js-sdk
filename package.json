@@ -1,7 +1,7 @@
 {
   "name": "@togglecraft/js-sdk",
-  "version": "0.0.2",
-  "description": "JavaScript SDK for ToggleCraft feature flag management",
+  "version": "1.0.0",
+  "description": "JavaScript SDK for ToggleCraft feature flag management with SSE (Server-Sent Events)",
   "main": "src/index.js",
   "type": "module",
   "exports": {
@@ -25,7 +25,8 @@
     "feature-flags",
     "feature-toggles",
     "togglecraft",
-    "websocket",
+    "sse",
+    "server-sent-events",
     "real-time",
     "sdk"
   ],
@@ -42,7 +43,8 @@
   "files": [
     "src",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "engines": {
     "node": ">=14.0.0"
@@ -51,9 +53,6 @@
     "eslint": "^8.57.0"
   },
   "optionalDependencies": {
-    "ws": "^8.0.0"
-  },
-  "browser": {
-    "ws": false
+    "eventsource": "^2.0.2"
   }
 }

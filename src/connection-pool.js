@@ -1,19 +1,19 @@
 /**
- * Connection pool manager for WebSocket connections
- * Ensures that multiple SDK instances can share the same WebSocket connection
+ * Connection pool manager for SSE connections
+ * Ensures that multiple SDK instances can share the same SSE connection
  * when using the same SDK key
  */
 
-import { SharedWebSocketConnection } from './shared-websocket-connection.js';
+import { SharedSSEConnection } from './shared-sse-connection.js';
 
 /**
- * ConnectionPool manages shared WebSocket connections across multiple client instances
+ * ConnectionPool manages shared SSE connections across multiple client instances
  */
 export class ConnectionPool {
   /**
    * Static map of active connections
    * Key format: "websocketUrl:sdkKey" or custom key
-   * @type {Map<string, SharedWebSocketConnection>}
+   * @type {Map<string, SharedSSEConnection>}
    */
   static connections = new Map();
 
@@ -35,14 +35,14 @@ export class ConnectionPool {
     }
 
     // Generate key from connection parameters
-    const { websocketUrl, sdkKey } = config;
-    return `${websocketUrl}:${sdkKey}`;
+    const { url, sdkKey } = config;
+    return `${url}:${sdkKey}`;
   }
 
   /**
    * Get or create a shared connection
    * @param {Object} config - Client configuration
-   * @returns {SharedWebSocketConnection} Shared connection instance
+   * @returns {SharedSSEConnection} Shared connection instance
    */
   static getConnection(config) {
     // If connection sharing is disabled, return null to create a dedicated connection
@@ -60,9 +60,9 @@ export class ConnectionPool {
     if (connection) {
       this.log(`Reusing existing connection for ${poolKey} (${connection.getClientCount()} clients)`);
     } else {
-      // Create new shared connection
-      this.log(`Creating new shared connection for ${poolKey}`);
-      connection = new SharedWebSocketConnection(config, poolKey);
+      // Create new shared SSE connection
+      this.log(`Creating new shared SSE connection for ${poolKey}`);
+      connection = new SharedSSEConnection(config, poolKey);
       this.connections.set(poolKey, connection);
 
       // Set up cleanup when connection has no more clients
@@ -89,8 +89,7 @@ export class ConnectionPool {
       stats.connections.push({
         key,
         clientCount: connection.getClientCount(),
-        isConnected: connection.isConnected(),
-        isSubscribed: connection.isSubscribed()
+        isConnected: connection.isConnected()
       });
     });
 
@@ -164,7 +163,7 @@ export class ConnectionPool {
   /**
    * Get connection by pool key (for testing/debugging)
    * @param {string} poolKey
-   * @returns {SharedWebSocketConnection|undefined}
+   * @returns {SharedSSEConnection|undefined}
    */
   static getConnectionByKey(poolKey) {
     return this.connections.get(poolKey);
