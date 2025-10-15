@@ -439,7 +439,7 @@ describe('Edge Cases and Error Scenarios', () => {
   describe('Memory Management', () => {
     it('should not leak memory with event listeners', () => {
       const client = new ToggleCraftClient({
-        url: 'ws://test',
+        url: 'http://test',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       });
 
@@ -558,7 +558,7 @@ describe('Edge Cases and Error Scenarios', () => {
       delete global.EventSource;
 
       client = new ToggleCraftClient({
-        url: 'ws://test',
+        url: 'http://test',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       });
 
@@ -568,7 +568,7 @@ describe('Edge Cases and Error Scenarios', () => {
 
     it('should handle multiple rapid connect/disconnect cycles', async() => {
       client = new ToggleCraftClient({
-        url: 'ws://test',
+        url: 'http://test',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       });
 

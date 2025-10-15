@@ -76,7 +76,7 @@ describe('Connection Pooling', () => {
   describe('Basic Connection Sharing', () => {
     it('multiple clients share the same SSE connection', async() => {
       const config = {
-        url: 'ws://localhost:8080/cable',
+        url: 'http://localhost:8080/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
         debug: false
       };
@@ -105,12 +105,12 @@ describe('Connection Pooling', () => {
 
     it('different configs create different connections', async() => {
       const config1 = {
-        url: 'ws://localhost:8080/cable',
+        url: 'http://localhost:8080/cable',
         sdkKey: 'sdk-key-1'
       };
 
       const config2 = {
-        url: 'ws://localhost:8080/cable',
+        url: 'http://localhost:8080/cable',
         sdkKey: 'sdk-key-2'
       };
 
@@ -133,7 +133,7 @@ describe('Connection Pooling', () => {
 
     it('shareConnection: false creates dedicated connection', async() => {
       const config = {
-        url: 'ws://localhost:8080/cable',
+        url: 'http://localhost:8080/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
         shareConnection: false
       };
@@ -158,7 +158,7 @@ describe('Connection Pooling', () => {
   describe('Connection Lifecycle', () => {
     it('connection closes when last client disconnects', async() => {
       const config = {
-        url: 'ws://localhost:8080/cable',
+        url: 'http://localhost:8080/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       };
 
@@ -192,7 +192,7 @@ describe('Connection Pooling', () => {
 
     it('new client receives cached flags immediately', async() => {
       const config = {
-        url: 'ws://localhost:8080/cable',
+        url: 'http://localhost:8080/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       };
 
@@ -228,7 +228,7 @@ describe('Connection Pooling', () => {
   describe('Flag Updates', () => {
     it('all clients receive flag updates', async() => {
       const config = {
-        url: 'ws://localhost:8080/cable',
+        url: 'http://localhost:8080/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       };
 
@@ -268,19 +268,19 @@ describe('Connection Pooling', () => {
   describe('Custom Pool Keys', () => {
     it('custom connectionPoolKey groups connections', async() => {
       const config1 = {
-        url: 'ws://localhost:8080/cable',
+        url: 'http://localhost:8080/cable',
         sdkKey: 'sdk-key-1',
         connectionPoolKey: 'custom-key-1'
       };
 
       const config2 = {
-        url: 'ws://localhost:8080/cable',
+        url: 'http://localhost:8080/cable',
         sdkKey: 'sdk-key-2',
         connectionPoolKey: 'custom-key-1'
       };
 
       const config3 = {
-        url: 'ws://localhost:8080/cable',
+        url: 'http://localhost:8080/cable',
         sdkKey: 'sdk-key-1',
         connectionPoolKey: 'custom-key-2'
       };
@@ -317,7 +317,7 @@ describe('Connection Pooling', () => {
   describe('Error Handling', () => {
     it('connection errors propagate to all clients', async() => {
       const config = {
-        url: 'ws://localhost:8080/cable',
+        url: 'http://localhost:8080/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       };
 
@@ -358,12 +358,12 @@ describe('Connection Pooling', () => {
   describe('Pool Statistics', () => {
     it('getStats returns correct information', async() => {
       const config1 = {
-        url: 'ws://localhost:8080/cable',
+        url: 'http://localhost:8080/cable',
         sdkKey: 'sdk-key-1'
       };
 
       const config2 = {
-        url: 'ws://localhost:8080/cable',
+        url: 'http://localhost:8080/cable',
         sdkKey: 'sdk-key-2'
       };
 
@@ -402,7 +402,7 @@ describe('Connection Pooling', () => {
   describe('Memory Management', () => {
     it('no memory leaks when creating and destroying many clients', async() => {
       const config = {
-        url: 'ws://localhost:8080/cable',
+        url: 'http://localhost:8080/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       };
 
@@ -448,7 +448,7 @@ describe('Connection Pool Edge Cases', () => {
 
   it('handles rapid client creation and destruction', async() => {
     const config = {
-      url: 'ws://localhost:8080/cable',
+      url: 'http://localhost:8080/cable',
       sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
     };
 

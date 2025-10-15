@@ -89,7 +89,7 @@ describe('SSEConnection', () => {
   describe('Connection Management', () => {
     it('should connect to SSE server', async() => {
       connection = new SSEConnection({
-        url: 'ws://test.example.com/cable',
+        url: 'http://test.example.com/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
         ...mockCallbacks
       });
@@ -102,7 +102,7 @@ describe('SSEConnection', () => {
 
     it('should handle connection errors', async() => {
       connection = new SSEConnection({
-        url: 'ws://test.example.com/cable',
+        url: 'http://test.example.com/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
         ...mockCallbacks
       });
@@ -118,7 +118,7 @@ describe('SSEConnection', () => {
 
     it('should disconnect properly', async() => {
       connection = new SSEConnection({
-        url: 'ws://test.example.com/cable',
+        url: 'http://test.example.com/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
         ...mockCallbacks
       });
@@ -134,7 +134,7 @@ describe('SSEConnection', () => {
   describe('SSE Message Handling', () => {
     it('should handle incoming messages', async() => {
       connection = new SSEConnection({
-        url: 'ws://test.example.com/cable',
+        url: 'http://test.example.com/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
         ...mockCallbacks
       });
@@ -156,7 +156,7 @@ describe('SSEConnection', () => {
 
     it('should extract connection ID from messages', async() => {
       connection = new SSEConnection({
-        url: 'ws://test.example.com/cable',
+        url: 'http://test.example.com/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
         ...mockCallbacks
       });
@@ -181,7 +181,7 @@ describe('SSEConnection', () => {
 
     it('should track reconnect attempts', async() => {
       connection = new SSEConnection({
-        url: 'ws://test.example.com/cable',
+        url: 'http://test.example.com/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
         reconnectInterval: 1,
         maxReconnectAttempts: 2,
@@ -203,7 +203,7 @@ describe('SSEConnection', () => {
 
     it('should use exponential backoff for reconnection', () => {
       connection = new SSEConnection({
-        url: 'ws://test.example.com/cable',
+        url: 'http://test.example.com/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
         reconnectInterval: 100,
         maxReconnectInterval: 1000,
@@ -237,7 +237,7 @@ describe('SSEConnection', () => {
   describe('State Management', () => {
     it('should track connection state correctly', async() => {
       connection = new SSEConnection({
-        url: 'ws://test.example.com/cable',
+        url: 'http://test.example.com/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
         ...mockCallbacks
       });
@@ -255,7 +255,7 @@ describe('SSEConnection', () => {
   describe('Error Handling', () => {
     it('should handle malformed messages gracefully', async() => {
       connection = new SSEConnection({
-        url: 'ws://test.example.com/cable',
+        url: 'http://test.example.com/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
         debug: false, // Suppress error logs
         ...mockCallbacks
@@ -275,7 +275,7 @@ describe('SSEConnection', () => {
     it('should handle missing callbacks gracefully', async() => {
       // Create connection without callbacks
       connection = new SSEConnection({
-        url: 'ws://test.example.com/cable',
+        url: 'http://test.example.com/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
         heartbeatInterval: 100 // Short interval for tests
       });

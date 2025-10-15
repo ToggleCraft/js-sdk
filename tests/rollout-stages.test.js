@@ -256,7 +256,7 @@ describe('Rollout Stage Polling', () => {
 
   it('should detect rollout stage changes', async() => {
     client = new ToggleCraftClient({
-      url: 'ws://test',
+      url: 'http://test',
       sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
       rolloutStageCheckInterval: 100 // Fast polling for test
     });
@@ -307,7 +307,7 @@ describe('Rollout Stage Polling', () => {
 
   it('should not poll when disabled', async() => {
     client = new ToggleCraftClient({
-      url: 'ws://test',
+      url: 'http://test',
       sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
       enableRolloutStagePolling: false
     });
@@ -319,7 +319,7 @@ describe('Rollout Stage Polling', () => {
 
   it('should stop polling on disconnect', async() => {
     client = new ToggleCraftClient({
-      url: 'ws://test',
+      url: 'http://test',
       sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
       rolloutStageCheckInterval: 100
     });
