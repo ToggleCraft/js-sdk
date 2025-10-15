@@ -523,24 +523,25 @@ describe('Edge Cases and Error Scenarios', () => {
     let client;
 
     beforeEach(() => {
-      // Mock WebSocket in window object
-      global.window = {
-        WebSocket: class MockWS {
-          constructor() {
-            this.readyState = 0;
-            setTimeout(() => {
-              this.readyState = 1;
-              if (this.onopen) {
-                this.onopen();
-              }
-            }, 10);
-          }
-          send() {}
-          close() {
-            this.readyState = 3;
-            if (this.onclose) {
-              this.onclose({ code: 1000 });
+      // Mock EventSource for SSE
+      global.EventSource = class MockEventSource {
+        static CONNECTING = 0;
+        static OPEN = 1;
+        static CLOSED = 2;
+
+        constructor() {
+          this.readyState = MockEventSource.CONNECTING;
+          setTimeout(() => {
+            this.readyState = MockEventSource.OPEN;
+            if (this.onopen) {
+              this.onopen();
             }
+          }, 10);
+        }
+        close() {
+          this.readyState = MockEventSource.CLOSED;
+          if (this.onerror) {
+            this.onerror(new Event('error'));
           }
         }
       };
@@ -550,18 +551,18 @@ describe('Edge Cases and Error Scenarios', () => {
       if (client) {
         client.destroy();
       }
-      delete global.window;
+      delete global.EventSource;
     });
 
     it('should handle WebSocket not available', async() => {
-      delete global.window;
+      delete global.EventSource;
 
       client = new ToggleCraftClient({
         url: 'ws://test',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       });
 
-      await assert.rejects(client.connect(), /WebSocket not supported/);
+      await assert.rejects(client.connect(), /EventSource not supported/);
     });
 
     it('should handle multiple rapid connect/disconnect cycles', async() => {

@@ -14,46 +14,33 @@ SSEConnection.prototype.startHeartbeat = function() {
   // Do nothing - no heartbeat in tests
 };
 
-// Mock WebSocket
-class MockWebSocket {
+// Mock EventSource for SSE
+class MockEventSource {
+  static CONNECTING = 0;
+  static OPEN = 1;
+  static CLOSED = 2;
+
   constructor(url) {
     this.url = url;
-    this.readyState = 0;
+    this.readyState = MockEventSource.CONNECTING;
     this.onopen = null;
     this.onmessage = null;
     this.onerror = null;
-    this.onclose = null;
 
     // Simulate connection after a short delay
     setTimeout(() => {
-      this.readyState = 1;
+      this.readyState = MockEventSource.OPEN;
       if (this.onopen) {
         this.onopen();
       }
 
-      // Send welcome message
-      setTimeout(() => {
-        if (this.onmessage) {
-          this.onmessage({ data: JSON.stringify({ type: 'welcome' }) });
-        }
-      }, 10);
-
-      // Send subscription confirmation
-      setTimeout(() => {
-        if (this.onmessage) {
-          this.onmessage({ data: JSON.stringify({ type: 'confirm_subscription' }) });
-        }
-      }, 20);
-
-      // Send initial flags
+      // Send initial flags via SSE (direct format, no ActionCable wrappers)
       setTimeout(() => {
         if (this.onmessage) {
           this.onmessage({
             data: JSON.stringify({
-              message: {
-                flags: {
-                  test_flag: { type: 'boolean', enabled: true, value: true, rules: [] }
-                }
+              flags: {
+                test_flag: { type: 'boolean', enabled: true, value: true, rules: [] }
               }
             })
           });
@@ -62,22 +49,13 @@ class MockWebSocket {
     }, 10);
   }
 
-  send(_data) {
-    // Mock send
-  }
-
   close() {
-    this.readyState = 3;
-    if (this.onclose) {
-      this.onclose({ code: 1000, reason: 'Normal closure' });
+    this.readyState = MockEventSource.CLOSED;
+    if (this.onerror) {
+      this.onerror(new Event('error'));
     }
   }
 }
-
-// Replace global WebSocket with mock in window object
-global.window = {
-  WebSocket: MockWebSocket
-};
 
 describe('Connection Pooling', () => {
   beforeEach(() => {
@@ -85,16 +63,14 @@ describe('Connection Pooling', () => {
     ConnectionPool.clear(true);
     ConnectionPool.setDebug(false);
 
-    // Set up mock WebSocket
-    global.window = {
-      WebSocket: MockWebSocket
-    };
+    // Set up mock EventSource
+    global.EventSource = MockEventSource;
   });
 
   afterEach(() => {
     // Clean up after each test
     ConnectionPool.clear(true);
-    delete global.window;
+    delete global.EventSource;
   });
 
   describe('Basic Connection Sharing', () => {
@@ -461,15 +437,13 @@ describe('Connection Pooling', () => {
 describe('Connection Pool Edge Cases', () => {
   beforeEach(() => {
     ConnectionPool.clear(true);
-    // Set up mock WebSocket
-    global.window = {
-      WebSocket: MockWebSocket
-    };
+    // Set up mock EventSource
+    global.EventSource = MockEventSource;
   });
 
   afterEach(() => {
     ConnectionPool.clear(true);
-    delete global.window;
+    delete global.EventSource;
   });
 
   it('handles rapid client creation and destruction', async() => {
