@@ -108,12 +108,14 @@ const client = new ToggleCraftClient({
   cacheTTL: 300000,                          // Cache TTL in ms (default: 5 minutes)
 
   // Optional - Connection
-  reconnectInterval: 1000,                   // Initial reconnect interval in ms (default: 1s)
-  maxReconnectInterval: 30000,              // Maximum reconnect interval for exponential backoff (default: 30s)
-  maxReconnectAttempts: 10,                 // Max fast reconnection attempts before slow mode (default: 10)
-  slowReconnectInterval: 60000,             // Slow reconnection interval after max attempts (default: 60s)
-  shareConnection: true,                    // Share WebSocket connections between instances (default: true)
-  connectionPoolKey: undefined,             // Custom connection pool key (advanced use only)
+  reconnectInterval: 1000,                     // Initial reconnect interval in ms (default: 1s)
+  maxReconnectInterval: 30000,                // Maximum reconnect interval for exponential backoff (default: 30s)
+  maxReconnectAttempts: 10,                   // Max fast reconnection attempts before slow mode (default: 10)
+  slowReconnectInterval: 60000,               // Slow reconnection interval after max attempts (default: 60s)
+  shareConnection: true,                      // Share WebSocket connections between instances (default: true)
+  connectionPoolKey: undefined,               // Custom connection pool key (advanced use only)
+  apiDomain: 'https://sse.togglecraft.io',   // Full URL for API requests (default: https://sse.togglecraft.io)
+  heartbeatDomain: 'https://sse.togglecraft.io',  // Full URL for heartbeat endpoint (default: https://sse.togglecraft.io)
 
   // Optional - Rollout Stage Polling
   enableRolloutStagePolling: true,          // Auto-detect rollout stage changes (default: true)
@@ -367,6 +369,32 @@ const client = new ToggleCraftClient({
 ```
 
 ## Advanced Features
+
+### API and Heartbeat Domain Configuration
+
+By default, both API requests and heartbeats are sent to the production URL `https://sse.togglecraft.io`. For staging or development environments, you can override these:
+
+```javascript
+const client = new ToggleCraftClient({
+  url: 'http://localhost:8080',
+  sdkKey: 'your-sdk-key',
+  apiDomain: 'http://localhost:3000',        // For API flag fetches
+  heartbeatDomain: 'http://localhost:3000'   // For heartbeat requests
+});
+
+// Or for staging
+const stagingClient = new ToggleCraftClient({
+  url: 'https://sse-staging.example.com',
+  sdkKey: 'your-sdk-key',
+  apiDomain: 'https://api-staging.togglecraft.io',
+  heartbeatDomain: 'https://api-staging.togglecraft.io'
+});
+```
+
+**Note:**
+- API requests: `{apiDomain}/api/v1/flags/{project}/{env}/v/{version}`
+- Heartbeat requests: `{heartbeatDomain}/api/v1/heartbeat`
+- Both URLs should include the protocol (http:// or https://)
 
 ### Connection Pooling
 

@@ -13,7 +13,7 @@ export class SSEConnection {
    * @param {number} [options.maxReconnectAttempts=10] - Max fast reconnection attempts
    * @param {number} [options.slowReconnectInterval=60000] - Slow reconnection interval
    * @param {number} [options.heartbeatInterval=300000] - Heartbeat interval (5 minutes)
-   * @param {string} [options.heartbeatUrl] - HTTP endpoint for heartbeat POSTs
+   * @param {string} [options.heartbeatDomain=https://sse.togglecraft.io] - Full URL (with protocol) for heartbeat endpoint
    * @param {boolean} [options.debug=false] - Enable debug logging
    * @param {Function} [options.onMessage] - Message handler
    * @param {Function} [options.onConnect] - Connection handler
@@ -32,7 +32,7 @@ export class SSEConnection {
 
     // Heartbeat configuration
     this.heartbeatInterval = options.heartbeatInterval || 5 * 60 * 1000; // 5 minutes
-    this.heartbeatUrl = options.heartbeatUrl || null; // Will be set by server in first message
+    this.heartbeatDomain = options.heartbeatDomain || 'https://sse.togglecraft.io';
     this.heartbeatTimer = null;
 
     // Callbacks
@@ -143,14 +143,6 @@ export class SSEConnection {
           this.log('Connection ID received from server:', message.connection_id);
           this.connectionId = message.connection_id;
         }
-      }
-
-      // Extract heartbeat URL from server (sent in initial connection message)
-      // This allows server to configure the correct heartbeat endpoint
-      // In production: same domain, in development: Rails API port (3000) vs AnyCable port (8080)
-      if (message.heartbeat_url && !this.heartbeatUrl) {
-        this.log('Heartbeat URL received from server:', message.heartbeat_url);
-        this.heartbeatUrl = message.heartbeat_url;
       }
 
       // Pass message to callback
@@ -273,12 +265,18 @@ export class SSEConnection {
       clearInterval(this.heartbeatTimer);
     }
 
-    // Send heartbeat every 5 minutes (or configured interval)
+    // Send heartbeat every 5 minutes (or configured interval) with jitter
+    // Jitter prevents thundering herd when many clients connect simultaneously
     this.heartbeatTimer = setInterval(() => {
-      this.sendHeartbeat();
+      // Add random jitter 0-30 seconds
+      const jitter = Math.floor(Math.random() * 30000); // 0-30s
+
+      setTimeout(() => {
+        this.sendHeartbeat();
+      }, jitter);
     }, this.heartbeatInterval);
 
-    this.log(`Heartbeat started (interval: ${this.heartbeatInterval / 1000}s)`);
+    this.log(`Heartbeat started (interval: ${this.heartbeatInterval / 1000}s with 0-30s jitter)`);
   }
 
   /**
@@ -317,15 +315,12 @@ export class SSEConnection {
       return;
     }
 
-    if (!this.heartbeatUrl) {
-      this.log('Skipping heartbeat - heartbeat URL not yet received from server');
-      return;
-    }
-
     try {
-      this.log('Sending heartbeat via HTTP POST');
+      // Build heartbeat URL from domain
+      const heartbeatUrl = `${this.heartbeatDomain}/api/v1/heartbeat`;
+      this.log('Sending heartbeat via HTTP POST to', heartbeatUrl);
 
-      const response = await fetch(this.heartbeatUrl, {
+      const response = await fetch(heartbeatUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

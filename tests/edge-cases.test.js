@@ -7,13 +7,13 @@
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert';
 import { ToggleCraftClient } from '../src/client.js';
-import { WebSocketConnection } from '../src/websocket-connection.js';
+import { SSEConnection } from '../src/sse-connection.js';
 import { Evaluator } from '../src/evaluator.js';
 import { Cache } from '../src/cache.js';
 import { evaluateOperator, hashKey } from '../src/utils.js';
 
 // Mock heartbeat to prevent timers in tests
-WebSocketConnection.prototype.startHeartbeat = function() {
+SSEConnection.prototype.startHeartbeat = function() {
   // Do nothing - no heartbeat in tests
 };
 
@@ -439,7 +439,7 @@ describe('Edge Cases and Error Scenarios', () => {
   describe('Memory Management', () => {
     it('should not leak memory with event listeners', () => {
       const client = new ToggleCraftClient({
-        websocketUrl: 'ws://test',
+        url: 'ws://test',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       });
 
@@ -557,7 +557,7 @@ describe('Edge Cases and Error Scenarios', () => {
       delete global.window;
 
       client = new ToggleCraftClient({
-        websocketUrl: 'ws://test',
+        url: 'ws://test',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       });
 
@@ -566,7 +566,7 @@ describe('Edge Cases and Error Scenarios', () => {
 
     it('should handle multiple rapid connect/disconnect cycles', async() => {
       client = new ToggleCraftClient({
-        websocketUrl: 'ws://test',
+        url: 'ws://test',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       });
 

@@ -37,6 +37,7 @@ export class ToggleCraftClient {
       enableRolloutStagePolling: true,
       rolloutStageCheckInterval: 60000, // 60 seconds
       fetchJitter: 1500, // Max jitter in ms (0-1500ms) to prevent thundering herd on updates
+      apiDomain: 'https://sse.togglecraft.io', // Full URL for API requests (can override for staging/dev)
       ...config
     };
 
@@ -61,7 +62,8 @@ export class ToggleCraftClient {
     this.ready = false;
     this.flags = {};
     this.currentVersion = null;
-    this.baseApiUrl = null; // Store base URL to construct versioned URLs
+    this.projectKey = null; // Set from server on first connection
+    this.environmentKey = null; // Set from server on first connection
 
     // HTTP fetch state
     this.fetchInProgress = false;
@@ -108,7 +110,7 @@ export class ToggleCraftClient {
         maxReconnectAttempts: this.config.maxReconnectAttempts,
         slowReconnectInterval: this.config.slowReconnectInterval,
         heartbeatInterval: this.config.heartbeatInterval || 300000, // 5 minutes
-        heartbeatUrl: this.config.heartbeatUrl,
+        heartbeatDomain: this.config.heartbeatDomain,
         debug: this.config.debug,
         onMessage: this.handleFlagsUpdate.bind(this),
         onConnect: this.handleConnect.bind(this),
@@ -224,13 +226,14 @@ export class ToggleCraftClient {
    * @private
    */
   async handleVersionUpdate(data) {
-    const { version, api_url } = data;
+    const { version, project_key, environment_key } = data;
 
-    // Extract base URL from versioned URL on first message
-    if (api_url && !this.baseApiUrl) {
-      // Parse versioned URL to get base: /api/v1/flags/project/env/v/42 -> /api/v1/flags/project/env
-      const match = api_url.match(/(.+)\/v\/\d+$/);
-      this.baseApiUrl = match ? match[1] : api_url;
+    // Store project and environment keys from first message
+    if (project_key && !this.projectKey) {
+      this.projectKey = project_key;
+    }
+    if (environment_key && !this.environmentKey) {
+      this.environmentKey = environment_key;
     }
 
     // Check if we already have this version
@@ -271,16 +274,17 @@ export class ToggleCraftClient {
       return;
     }
 
-    if (!this.baseApiUrl) {
-      this.log('API URL not available yet, cannot fetch');
+    if (!this.projectKey || !this.environmentKey) {
+      this.log('Project/environment keys not available yet, cannot fetch');
       return;
     }
 
     this.fetchInProgress = true;
 
     try {
-      // Build versioned URL
-      const versionedUrl = `${this.baseApiUrl}/v/${version}`;
+      // Build versioned URL from components
+      // Format: {apiDomain}/api/v1/flags/{project_key}/{environment_key}/v/{version}
+      const versionedUrl = `${this.config.apiDomain}/api/v1/flags/${this.projectKey}/${this.environmentKey}/v/${version}`;
 
       this.log('Fetching flags from', versionedUrl);
 

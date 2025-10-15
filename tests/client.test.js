@@ -7,10 +7,10 @@
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert';
 import { ToggleCraftClient } from '../src/client.js';
-import { WebSocketConnection } from '../src/websocket-connection.js';
+import { SSEConnection } from '../src/sse-connection.js';
 
 // Mock heartbeat to prevent timers in tests
-WebSocketConnection.prototype.startHeartbeat = function() {
+SSEConnection.prototype.startHeartbeat = function() {
   // Do nothing - no heartbeat in tests
 };
 
@@ -78,25 +78,25 @@ describe('ToggleCraftClient', () => {
   }
 
   describe('Initialization', () => {
-    it('should require websocketUrl', () => {
+    it('should require url', () => {
       assert.throws(() => {
         new ToggleCraftClient({
           sdkKey: 'test'
         });
-      }, /websocketUrl is required/);
+      }, /url is required/);
     });
 
     it('should require sdkKey', () => {
       assert.throws(() => {
         new ToggleCraftClient({
-          websocketUrl: 'ws://test'
+          url: 'ws://test'
         });
       }, /sdkKey is required/);
     });
 
     it('should initialize with valid config', () => {
       client = new ToggleCraftClient({
-        websocketUrl: 'ws://test',
+        url: 'ws://test',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       });
 
@@ -107,7 +107,7 @@ describe('ToggleCraftClient', () => {
 
     it('should accept optional config parameters', () => {
       client = new ToggleCraftClient({
-        websocketUrl: 'ws://test',
+        url: 'ws://test',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
         enableCache: false,
         debug: true,
@@ -123,7 +123,7 @@ describe('ToggleCraftClient', () => {
   describe('Connection Management', () => {
     it('should connect to WebSocket', async() => {
       client = new ToggleCraftClient({
-        websocketUrl: 'ws://test',
+        url: 'ws://test',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       });
 
@@ -135,7 +135,7 @@ describe('ToggleCraftClient', () => {
 
     it('should handle disconnection', async() => {
       client = new ToggleCraftClient({
-        websocketUrl: 'ws://test',
+        url: 'ws://test',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       });
 
@@ -148,7 +148,7 @@ describe('ToggleCraftClient', () => {
 
     it('should load flags from cache on connect', async() => {
       client = new ToggleCraftClient({
-        websocketUrl: 'ws://test',
+        url: 'ws://test',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
         enableCache: true
       });
@@ -173,7 +173,7 @@ describe('ToggleCraftClient', () => {
   describe('Flag Evaluation', () => {
     beforeEach(async() => {
       client = new ToggleCraftClient({
-        websocketUrl: 'ws://test',
+        url: 'ws://test',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       });
 
@@ -267,7 +267,7 @@ describe('ToggleCraftClient', () => {
   describe('Event Handling', () => {
     beforeEach(async() => {
       client = new ToggleCraftClient({
-        websocketUrl: 'ws://test',
+        url: 'ws://test',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       });
     });
@@ -366,7 +366,7 @@ describe('ToggleCraftClient', () => {
   describe('Utility Methods', () => {
     beforeEach(async() => {
       client = new ToggleCraftClient({
-        websocketUrl: 'ws://test',
+        url: 'ws://test',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       });
 
@@ -420,7 +420,7 @@ describe('ToggleCraftClient', () => {
   describe('waitForReady', () => {
     beforeEach(() => {
       client = new ToggleCraftClient({
-        websocketUrl: 'ws://test',
+        url: 'ws://test',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       });
     });
@@ -458,7 +458,7 @@ describe('ToggleCraftClient', () => {
   describe('Cleanup', () => {
     it('should clean up resources on destroy', async() => {
       client = new ToggleCraftClient({
-        websocketUrl: 'ws://test',
+        url: 'ws://test',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       });
 
@@ -502,7 +502,7 @@ describe('ToggleCraftClient', () => {
       };
 
       client = new ToggleCraftClient({
-        websocketUrl: 'ws://test',
+        url: 'ws://test',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       });
 
@@ -525,7 +525,7 @@ describe('ToggleCraftClient', () => {
 
     it('should use cached values when connection fails', async() => {
       client = new ToggleCraftClient({
-        websocketUrl: 'ws://test',
+        url: 'ws://test',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
         enableCache: true
       });

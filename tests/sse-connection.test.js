@@ -1,12 +1,12 @@
 /**
  * Tests for WebSocket Connection
  *
- * Run with: node --test tests/websocket-connection.test.js
+ * Run with: node --test tests/sse-connection.test.js
  */
 
 import { describe, it, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert';
-import { WebSocketConnection } from '../src/websocket-connection.js';
+import { SSEConnection } from '../src/sse-connection.js';
 
 // Mock WebSocket class
 class MockWebSocket {
@@ -50,7 +50,7 @@ class MockWebSocket {
   }
 }
 
-describe('WebSocketConnection', () => {
+describe('SSEConnection', () => {
   let connection;
   let mockCallbacks;
 
@@ -68,11 +68,11 @@ describe('WebSocketConnection', () => {
     };
 
     // Mock startHeartbeat to prevent timer creation
-    const originalStartHeartbeat = WebSocketConnection.prototype.startHeartbeat;
-    WebSocketConnection.prototype.startHeartbeat = function() {
+    const originalStartHeartbeat = SSEConnection.prototype.startHeartbeat;
+    SSEConnection.prototype.startHeartbeat = function() {
       // Do nothing - no heartbeat in tests
     };
-    WebSocketConnection.prototype._originalStartHeartbeat = originalStartHeartbeat;
+    SSEConnection.prototype._originalStartHeartbeat = originalStartHeartbeat;
   });
 
   afterEach(() => {
@@ -82,16 +82,16 @@ describe('WebSocketConnection', () => {
       connection = null;
     }
     // Restore original startHeartbeat
-    if (WebSocketConnection.prototype._originalStartHeartbeat) {
-      WebSocketConnection.prototype.startHeartbeat = WebSocketConnection.prototype._originalStartHeartbeat;
-      delete WebSocketConnection.prototype._originalStartHeartbeat;
+    if (SSEConnection.prototype._originalStartHeartbeat) {
+      SSEConnection.prototype.startHeartbeat = SSEConnection.prototype._originalStartHeartbeat;
+      delete SSEConnection.prototype._originalStartHeartbeat;
     }
     delete global.window;
   });
 
   describe('Connection Management', () => {
     it('should connect to WebSocket server', async() => {
-      connection = new WebSocketConnection({
+      connection = new SSEConnection({
         url: 'ws://test.example.com/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
         ...mockCallbacks
@@ -104,7 +104,7 @@ describe('WebSocketConnection', () => {
     });
 
     it('should handle connection errors', async() => {
-      connection = new WebSocketConnection({
+      connection = new SSEConnection({
         url: 'ws://test.example.com/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
         ...mockCallbacks
@@ -122,7 +122,7 @@ describe('WebSocketConnection', () => {
     });
 
     it('should disconnect properly', async() => {
-      connection = new WebSocketConnection({
+      connection = new SSEConnection({
         url: 'ws://test.example.com/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
         ...mockCallbacks
@@ -138,7 +138,7 @@ describe('WebSocketConnection', () => {
 
   describe('ActionCable Protocol', () => {
     it('should subscribe after welcome message', async() => {
-      connection = new WebSocketConnection({
+      connection = new SSEConnection({
         url: 'ws://test.example.com/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
         ...mockCallbacks
@@ -162,7 +162,7 @@ describe('WebSocketConnection', () => {
     });
 
     it('should handle subscription confirmation', async() => {
-      connection = new WebSocketConnection({
+      connection = new SSEConnection({
         url: 'ws://test.example.com/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
         ...mockCallbacks
@@ -177,7 +177,7 @@ describe('WebSocketConnection', () => {
     });
 
     it('should handle subscription rejection', async() => {
-      connection = new WebSocketConnection({
+      connection = new SSEConnection({
         url: 'ws://test.example.com/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
         ...mockCallbacks
@@ -193,7 +193,7 @@ describe('WebSocketConnection', () => {
     });
 
     it('should handle flag data messages', async() => {
-      connection = new WebSocketConnection({
+      connection = new SSEConnection({
         url: 'ws://test.example.com/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
         ...mockCallbacks
@@ -222,7 +222,7 @@ describe('WebSocketConnection', () => {
     // The reconnection logic is tested in integration tests
 
     it('should stop reconnecting after max attempts', async() => {
-      connection = new WebSocketConnection({
+      connection = new SSEConnection({
         url: 'ws://test.example.com/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
         reconnectInterval: 1,
@@ -252,7 +252,7 @@ describe('WebSocketConnection', () => {
     });
 
     it('should use exponential backoff for reconnection', () => {
-      connection = new WebSocketConnection({
+      connection = new SSEConnection({
         url: 'ws://test.example.com/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
         reconnectInterval: 100,
@@ -286,7 +286,7 @@ describe('WebSocketConnection', () => {
 
   describe('State Management', () => {
     it('should track connection state correctly', async() => {
-      connection = new WebSocketConnection({
+      connection = new SSEConnection({
         url: 'ws://test.example.com/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
         ...mockCallbacks
@@ -311,7 +311,7 @@ describe('WebSocketConnection', () => {
 
   describe('Error Handling', () => {
     it('should handle malformed messages gracefully', async() => {
-      connection = new WebSocketConnection({
+      connection = new SSEConnection({
         url: 'ws://test.example.com/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
         debug: false, // Suppress error logs
@@ -331,7 +331,7 @@ describe('WebSocketConnection', () => {
 
     it('should handle missing callbacks gracefully', async() => {
       // Create connection without callbacks
-      connection = new WebSocketConnection({
+      connection = new SSEConnection({
         url: 'ws://test.example.com/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
         heartbeatInterval: 100 // Short interval for tests
