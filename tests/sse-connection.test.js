@@ -1,5 +1,5 @@
 /**
- * Tests for WebSocket Connection
+ * Tests for SSE Connection
  *
  * Run with: node --test tests/sse-connection.test.js
  */
@@ -87,7 +87,7 @@ describe('SSEConnection', () => {
   });
 
   describe('Connection Management', () => {
-    it('should connect to WebSocket server', async() => {
+    it('should connect to SSE server', async() => {
       connection = new SSEConnection({
         url: 'ws://test.example.com/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',

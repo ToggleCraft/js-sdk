@@ -3,6 +3,29 @@
  * Replaces WebSocket with EventSource for one-way server-to-client streaming
  */
 
+// Auto-detect Node.js environment and attempt to load EventSource polyfill
+// Browser environments have native EventSource, Node.js requires the 'eventsource' package
+let polyfillAttempted = false;
+
+async function ensureEventSource() {
+  if (typeof EventSource !== 'undefined' || polyfillAttempted) {
+    return;
+  }
+
+  polyfillAttempted = true;
+
+  // Check if we're in Node.js environment
+  if (typeof window === 'undefined' && typeof global !== 'undefined') {
+    try {
+      // Try to dynamically import the eventsource package
+      const EventSourceModule = await import('eventsource');
+      globalThis.EventSource = EventSourceModule.default || EventSourceModule;
+    } catch (e) {
+      // Polyfill not available - will throw helpful error in constructor
+    }
+  }
+}
+
 export class SSEConnection {
   /**
    * @param {Object} options
@@ -49,17 +72,29 @@ export class SSEConnection {
     this.shouldReconnect = true;
     this.connectionId = null; // Will be set by server in first message
 
-    // Check for EventSource support
-    if (typeof EventSource === 'undefined') {
-      throw new Error('EventSource not supported in this environment');
-    }
+    // We'll check for EventSource support in the connect() method
+    // after attempting to load the polyfill for Node.js environments
   }
 
   /**
    * Connect to the SSE server
    * @returns {Promise<void>}
    */
-  connect() {
+  async connect() {
+    // Attempt to load EventSource polyfill for Node.js if needed
+    await ensureEventSource();
+
+    // Check if EventSource is available after polyfill attempt
+    if (typeof EventSource === 'undefined') {
+      const isNodeJS = typeof window === 'undefined' && typeof global !== 'undefined';
+      const errorMessage = isNodeJS
+        ? 'EventSource not available in Node.js. Please install the "eventsource" package:\n' +
+          '  npm install eventsource\n' +
+          'Or add it to your package.json dependencies.'
+        : 'EventSource not supported in this environment';
+      throw new Error(errorMessage);
+    }
+
     return new Promise((resolve, reject) => {
       try {
         // Build SSE URL with channel identifier that includes SDK key

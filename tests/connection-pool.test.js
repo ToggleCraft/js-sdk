@@ -74,7 +74,7 @@ describe('Connection Pooling', () => {
   });
 
   describe('Basic Connection Sharing', () => {
-    it('multiple clients share the same WebSocket connection', async() => {
+    it('multiple clients share the same SSE connection', async() => {
       const config = {
         url: 'ws://localhost:8080/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',

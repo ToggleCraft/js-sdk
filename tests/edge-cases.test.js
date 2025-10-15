@@ -519,7 +519,7 @@ describe('Edge Cases and Error Scenarios', () => {
     });
   });
 
-  describe('WebSocket Edge Cases', () => {
+  describe('SSE Edge Cases', () => {
     let client;
 
     beforeEach(() => {
@@ -554,7 +554,7 @@ describe('Edge Cases and Error Scenarios', () => {
       delete global.EventSource;
     });
 
-    it('should handle WebSocket not available', async() => {
+    it('should handle EventSource not available', async() => {
       delete global.EventSource;
 
       client = new ToggleCraftClient({
@@ -562,7 +562,8 @@ describe('Edge Cases and Error Scenarios', () => {
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       });
 
-      await assert.rejects(client.connect(), /EventSource not supported/);
+      // Error message varies by environment (browser vs Node.js)
+      await assert.rejects(client.connect(), /EventSource (not available|not supported)/);
     });
 
     it('should handle multiple rapid connect/disconnect cycles', async() => {

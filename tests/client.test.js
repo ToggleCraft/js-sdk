@@ -117,7 +117,7 @@ describe('ToggleCraftClient', () => {
   });
 
   describe('Connection Management', () => {
-    it('should connect to WebSocket', async() => {
+    it('should connect to SSE', async() => {
       client = new ToggleCraftClient({
         url: 'ws://test',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'

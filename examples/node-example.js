@@ -6,15 +6,15 @@
  * This example demonstrates how to use the ToggleCraft SDK in a Node.js environment.
  *
  * Prerequisites:
- * - Install the ws package: npm install ws
- * - Have ToggleCraft server running at ws://localhost:8080
+ * - Install the eventsource package: npm install eventsource
+ * - Have ToggleCraft server running at http://localhost:8080
  */
 
 import { ToggleCraftClient } from '../src/index.js';
 
 // Configuration
 const config = {
-  websocketUrl: 'ws://localhost:8080/cable',
+  url: 'http://localhost:8080',
   sdkKey: 'demo-sdk-key',
   enableCache: true,
   cacheAdapter: 'memory', // Use memory in Node.js
@@ -170,7 +170,7 @@ async function main() {
   console.log('🚀 ToggleCraft Node.js SDK Example');
   console.log('');
   console.log('Configuration:');
-  console.log(`  WebSocket URL: ${config.websocketUrl}`);
+  console.log(`  SSE URL: ${config.url}`);
   console.log(`  SDK Key: ${config.sdkKey}`);
   console.log('');
 

@@ -4,7 +4,7 @@ A lightweight, real-time feature flag SDK for JavaScript applications. Zero depe
 
 ## Features
 
-- 🚀 **Real-time Updates** - Instant flag changes via WebSocket connection
+- 🚀 **Real-time Updates** - Instant flag changes via Server-Sent Events (SSE)
 - 💾 **Smart Caching** - Local storage and memory caching with TTL support
 - 🎯 **Advanced Targeting** - Complex rules with multiple conditions
 - 📦 **Zero Dependencies** - Lightweight and fast
@@ -35,11 +35,13 @@ yarn add @togglecraft/js-sdk
 
 ### Node.js Requirements
 
-For Node.js environments, install the optional `ws` package for WebSocket support:
+For Node.js environments, the SDK automatically detects and loads the `eventsource` package for SSE support. Install it as a dependency:
 
 ```bash
-npm install ws
+npm install eventsource
 ```
+
+**Note:** The SDK will attempt to auto-load this package when running in Node.js. If the package is not installed, you'll receive a helpful error message when connecting.
 
 ## Quick Start
 
@@ -50,7 +52,7 @@ import { ToggleCraftClient } from '@togglecraft/js-sdk';
 
 // Initialize client
 const client = new ToggleCraftClient({
-  websocketUrl: 'ws://localhost:8080/cable',
+  url: 'http://localhost:8080',
   sdkKey: 'your-sdk-key',
   enableCache: true,
   cacheAdapter: 'localStorage'
@@ -80,7 +82,7 @@ if (client.isInPercentage('gradual-rollout', { user: currentUser })) {
 import { ToggleCraftClient } from '@togglecraft/js-sdk';
 
 const client = new ToggleCraftClient({
-  websocketUrl: 'ws://your-server:8080/cable',
+  url: 'http://your-server:8080',
   sdkKey: 'your-sdk-key',
   enableCache: true,
   cacheAdapter: 'memory' // Use memory cache in Node.js
@@ -99,7 +101,7 @@ if (client.isEnabled('feature-flag', context)) {
 ```javascript
 const client = new ToggleCraftClient({
   // Required
-  websocketUrl: 'ws://localhost:8080/cable',  // WebSocket server URL
+  url: 'http://localhost:8080',               // SSE server URL
   sdkKey: 'your-sdk-key',                     // Your SDK key
 
   // Optional - Caching
@@ -112,7 +114,7 @@ const client = new ToggleCraftClient({
   maxReconnectInterval: 30000,                // Maximum reconnect interval for exponential backoff (default: 30s)
   maxReconnectAttempts: 10,                   // Max fast reconnection attempts before slow mode (default: 10)
   slowReconnectInterval: 60000,               // Slow reconnection interval after max attempts (default: 60s)
-  shareConnection: true,                      // Share WebSocket connections between instances (default: true)
+  shareConnection: true,                      // Share SSE connections between instances (default: true)
   connectionPoolKey: undefined,               // Custom connection pool key (advanced use only)
   apiDomain: 'https://sse.togglecraft.io',   // Full URL for API requests (default: https://sse.togglecraft.io)
   heartbeatDomain: 'https://sse.togglecraft.io',  // Full URL for heartbeat endpoint (default: https://sse.togglecraft.io)
@@ -131,14 +133,14 @@ const client = new ToggleCraftClient({
 ### Client Methods
 
 #### `connect(): Promise<void>`
-Connect to the WebSocket server and retrieve initial flags.
+Connect to the SSE server and retrieve initial flags.
 
 ```javascript
 await client.connect();
 ```
 
 #### `disconnect(): void`
-Disconnect from the WebSocket server.
+Disconnect from the SSE server.
 
 ```javascript
 client.disconnect();
@@ -225,11 +227,11 @@ if (client.isReady()) {
 ```
 
 #### `isConnected(): boolean`
-Check if WebSocket is connected.
+Check if SSE connection is active.
 
 ```javascript
 if (client.isConnected()) {
-  // WebSocket is connected
+  // SSE is connected
 }
 ```
 
@@ -398,18 +400,18 @@ const stagingClient = new ToggleCraftClient({
 
 ### Connection Pooling
 
-By default, the SDK automatically shares WebSocket connections between multiple client instances with the same `websocketUrl` and `sdkKey`. This reduces resource usage and improves performance when you have multiple SDK instances in your application.
+By default, the SDK automatically shares SSE connections between multiple client instances with the same `url` and `sdkKey`. This reduces resource usage and improves performance when you have multiple SDK instances in your application.
 
 ```javascript
-// These two instances will share the same WebSocket connection
+// These two instances will share the same SSE connection
 const client1 = new ToggleCraftClient({
-  websocketUrl: 'ws://localhost:8080/cable',
+  url: 'http://localhost:8080',
   sdkKey: 'my-sdk-key',
   shareConnection: true  // default
 });
 
 const client2 = new ToggleCraftClient({
-  websocketUrl: 'ws://localhost:8080/cable',
+  url: 'http://localhost:8080',
   sdkKey: 'my-sdk-key',
   shareConnection: true  // default
 });
@@ -422,7 +424,7 @@ const client2 = new ToggleCraftClient({
 
 ```javascript
 const client = new ToggleCraftClient({
-  websocketUrl: 'ws://localhost:8080/cable',
+  url: 'http://localhost:8080',
   sdkKey: 'my-sdk-key',
   shareConnection: false  // Use dedicated connection
 });
@@ -456,7 +458,7 @@ The SDK uses a **hybrid reconnection approach** that never gives up trying to re
 **Configuration:**
 ```javascript
 const client = new ToggleCraftClient({
-  websocketUrl: 'ws://localhost:8080/cable',
+  url: 'http://localhost:8080',
   sdkKey: 'my-sdk-key',
   maxReconnectAttempts: 10,      // Fast attempts before slow mode
   slowReconnectInterval: 60000,  // Slow mode interval (60 seconds)
@@ -481,7 +483,7 @@ The SDK automatically detects when scheduled rollout stages become active. This 
 
 ```javascript
 const client = new ToggleCraftClient({
-  websocketUrl: 'ws://localhost:8080/cable',
+  url: 'http://localhost:8080',
   sdkKey: 'my-sdk-key',
   enableRolloutStagePolling: true,      // default
   rolloutStageCheckInterval: 60000      // 60 seconds (default)
@@ -518,7 +520,7 @@ The SDK will automatically detect and apply these percentage changes as each sta
 **Disabling automatic polling:**
 ```javascript
 const client = new ToggleCraftClient({
-  websocketUrl: 'ws://localhost:8080/cable',
+  url: 'http://localhost:8080',
   sdkKey: 'my-sdk-key',
   enableRolloutStagePolling: false  // Disable automatic checks
 });
@@ -533,7 +535,7 @@ import { useEffect, useState } from 'react';
 import { ToggleCraftClient } from '@togglecraft/js-sdk';
 
 const client = new ToggleCraftClient({
-  websocketUrl: 'ws://localhost:8080/cable',
+  url: 'http://localhost:8080',
   sdkKey: 'your-sdk-key'
 });
 
@@ -577,7 +579,7 @@ function MyComponent() {
 import { ToggleCraftClient } from '@togglecraft/js-sdk';
 
 const flagClient = new ToggleCraftClient({
-  websocketUrl: 'ws://localhost:8080/cable',
+  url: 'http://localhost:8080',
   sdkKey: process.env.TOGGLECRAFT_SDK_KEY
 });
 
@@ -668,7 +670,7 @@ cd examples
 ### Node.js Example
 
 ```bash
-npm install ws  # Install WebSocket support for Node.js
+npm install eventsource  # Install SSE support for Node.js
 node examples/node-example.js
 ```
 
@@ -700,13 +702,13 @@ const client = new ToggleCraftClient({
 
 For older browsers, you may need to polyfill:
 - `Promise`
-- `WebSocket`
+- `EventSource`
 - `Object.entries`
 
 ## Node.js Support
 
 - Node.js 14.0+
-- Requires `ws` package for WebSocket support
+- Requires `eventsource` package for SSE support (auto-loaded when detected)
 
 ## License
 
