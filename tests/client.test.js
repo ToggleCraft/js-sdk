@@ -51,7 +51,7 @@ describe('ToggleCraftClient', () => {
 
   beforeEach(() => {
     // Mock EventSource globally for SSE support
-    global.EventSource = MockEventSource;
+    globalThis.EventSource = MockEventSource;
   });
 
   afterEach(() => {
@@ -59,7 +59,7 @@ describe('ToggleCraftClient', () => {
       client.destroy();
       client = null;
     }
-    delete global.EventSource;
+    delete globalThis.EventSource;
   });
 
   // Helper function to get the EventSource instance regardless of connection type

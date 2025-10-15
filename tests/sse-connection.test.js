@@ -62,7 +62,7 @@ describe('SSEConnection', () => {
     };
 
     // Mock EventSource globally for SSE support
-    global.EventSource = MockEventSource;
+    globalThis.EventSource = MockEventSource;
 
     // Mock startHeartbeat to prevent timer creation
     const originalStartHeartbeat = SSEConnection.prototype.startHeartbeat;
@@ -83,7 +83,7 @@ describe('SSEConnection', () => {
       SSEConnection.prototype.startHeartbeat = SSEConnection.prototype._originalStartHeartbeat;
       delete SSEConnection.prototype._originalStartHeartbeat;
     }
-    delete global.EventSource;
+    delete globalThis.EventSource;
   });
 
   describe('Connection Management', () => {

@@ -224,7 +224,7 @@ describe('Rollout Stage Polling', () => {
   let client;
 
   beforeEach(() => {
-    global.EventSource = class MockEventSource {
+    globalThis.EventSource = class MockEventSource {
       static CONNECTING = 0;
       static OPEN = 1;
       static CLOSED = 2;
@@ -251,7 +251,7 @@ describe('Rollout Stage Polling', () => {
     if (client) {
       client.destroy();
     }
-    delete global.EventSource;
+    delete globalThis.EventSource;
   });
 
   it('should detect rollout stage changes', async() => {

@@ -64,13 +64,13 @@ describe('Connection Pooling', () => {
     ConnectionPool.setDebug(false);
 
     // Set up mock EventSource
-    global.EventSource = MockEventSource;
+    globalThis.EventSource = MockEventSource;
   });
 
   afterEach(() => {
     // Clean up after each test
     ConnectionPool.clear(true);
-    delete global.EventSource;
+    delete globalThis.EventSource;
   });
 
   describe('Basic Connection Sharing', () => {
@@ -438,12 +438,12 @@ describe('Connection Pool Edge Cases', () => {
   beforeEach(() => {
     ConnectionPool.clear(true);
     // Set up mock EventSource
-    global.EventSource = MockEventSource;
+    globalThis.EventSource = MockEventSource;
   });
 
   afterEach(() => {
     ConnectionPool.clear(true);
-    delete global.EventSource;
+    delete globalThis.EventSource;
   });
 
   it('handles rapid client creation and destruction', async() => {

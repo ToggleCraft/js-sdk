@@ -521,10 +521,15 @@ describe('Edge Cases and Error Scenarios', () => {
 
   describe('SSE Edge Cases', () => {
     let client;
+    let originalEventSource;
 
     beforeEach(() => {
-      // Mock EventSource for SSE
-      global.EventSource = class MockEventSource {
+      // Save original EventSource if it exists
+      originalEventSource = globalThis.EventSource;
+
+      // Mock EventSource for SSE on globalThis (not just global)
+      // This is important because the polyfill sets globalThis.EventSource
+      globalThis.EventSource = class MockEventSource {
         static CONNECTING = 0;
         static OPEN = 1;
         static CLOSED = 2;
@@ -550,12 +555,18 @@ describe('Edge Cases and Error Scenarios', () => {
     afterEach(() => {
       if (client) {
         client.destroy();
+        client = null;
       }
-      delete global.EventSource;
+      // Restore original EventSource
+      if (originalEventSource) {
+        globalThis.EventSource = originalEventSource;
+      } else {
+        delete globalThis.EventSource;
+      }
     });
 
     it('should handle EventSource not available', async() => {
-      delete global.EventSource;
+      delete globalThis.EventSource;
 
       client = new ToggleCraftClient({
         url: 'http://test',
