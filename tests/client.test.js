@@ -8,6 +8,7 @@ import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert';
 import { ToggleCraftClient } from '../src/client.js';
 import { SSEConnection } from '../src/sse-connection.js';
+import { ConnectionPool } from '../src/connection-pool.js';
 
 // Mock heartbeat to prevent timers in tests
 SSEConnection.prototype.startHeartbeat = function() {
@@ -59,6 +60,8 @@ describe('ToggleCraftClient', () => {
       client.destroy();
       client = null;
     }
+    // Clear connection pool to prevent lingering timers
+    ConnectionPool.clear(true);
     delete globalThis.EventSource;
   });
 
