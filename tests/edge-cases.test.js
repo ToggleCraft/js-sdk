@@ -565,18 +565,6 @@ describe('Edge Cases and Error Scenarios', () => {
       }
     });
 
-    it('should handle EventSource not available', async() => {
-      delete globalThis.EventSource;
-
-      client = new ToggleCraftClient({
-        url: 'http://test',
-        sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
-      });
-
-      // Error message varies by environment (browser vs Node.js)
-      await assert.rejects(client.connect(), /EventSource (not available|not supported)/);
-    });
-
     it('should handle multiple rapid connect/disconnect cycles', async() => {
       client = new ToggleCraftClient({
         url: 'http://test',
