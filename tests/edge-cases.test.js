@@ -7,13 +7,13 @@
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert';
 import { ToggleCraftClient } from '../src/client.js';
-import { WebSocketConnection } from '../src/websocket-connection.js';
+import { SSEConnection } from '../src/sse-connection.js';
 import { Evaluator } from '../src/evaluator.js';
 import { Cache } from '../src/cache.js';
 import { evaluateOperator, hashKey } from '../src/utils.js';
 
 // Mock heartbeat to prevent timers in tests
-WebSocketConnection.prototype.startHeartbeat = function() {
+SSEConnection.prototype.startHeartbeat = function() {
   // Do nothing - no heartbeat in tests
 };
 
@@ -439,7 +439,7 @@ describe('Edge Cases and Error Scenarios', () => {
   describe('Memory Management', () => {
     it('should not leak memory with event listeners', () => {
       const client = new ToggleCraftClient({
-        websocketUrl: 'ws://test',
+        url: 'http://test',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       });
 
@@ -519,28 +519,34 @@ describe('Edge Cases and Error Scenarios', () => {
     });
   });
 
-  describe('WebSocket Edge Cases', () => {
+  describe('SSE Edge Cases', () => {
     let client;
+    let originalEventSource;
 
     beforeEach(() => {
-      // Mock WebSocket in window object
-      global.window = {
-        WebSocket: class MockWS {
-          constructor() {
-            this.readyState = 0;
-            setTimeout(() => {
-              this.readyState = 1;
-              if (this.onopen) {
-                this.onopen();
-              }
-            }, 10);
-          }
-          send() {}
-          close() {
-            this.readyState = 3;
-            if (this.onclose) {
-              this.onclose({ code: 1000 });
+      // Save original EventSource if it exists
+      originalEventSource = globalThis.EventSource;
+
+      // Mock EventSource for SSE on globalThis (not just global)
+      // This is important because the polyfill sets globalThis.EventSource
+      globalThis.EventSource = class MockEventSource {
+        static CONNECTING = 0;
+        static OPEN = 1;
+        static CLOSED = 2;
+
+        constructor() {
+          this.readyState = MockEventSource.CONNECTING;
+          setTimeout(() => {
+            this.readyState = MockEventSource.OPEN;
+            if (this.onopen) {
+              this.onopen();
             }
+          }, 10);
+        }
+        close() {
+          this.readyState = MockEventSource.CLOSED;
+          if (this.onerror) {
+            this.onerror(new Event('error'));
           }
         }
       };
@@ -549,24 +555,19 @@ describe('Edge Cases and Error Scenarios', () => {
     afterEach(() => {
       if (client) {
         client.destroy();
+        client = null;
       }
-      delete global.window;
-    });
-
-    it('should handle WebSocket not available', async() => {
-      delete global.window;
-
-      client = new ToggleCraftClient({
-        websocketUrl: 'ws://test',
-        sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
-      });
-
-      await assert.rejects(client.connect(), /WebSocket not supported/);
+      // Restore original EventSource
+      if (originalEventSource) {
+        globalThis.EventSource = originalEventSource;
+      } else {
+        delete globalThis.EventSource;
+      }
     });
 
     it('should handle multiple rapid connect/disconnect cycles', async() => {
       client = new ToggleCraftClient({
-        websocketUrl: 'ws://test',
+        url: 'http://test',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       });
 

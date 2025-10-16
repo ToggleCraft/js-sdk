@@ -7,53 +7,40 @@ import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert';
 import { ToggleCraftClient } from '../src/client.js';
 import { ConnectionPool } from '../src/connection-pool.js';
-import { WebSocketConnection } from '../src/websocket-connection.js';
+import { SSEConnection } from '../src/sse-connection.js';
 
 // Mock heartbeat to prevent timers in tests
-WebSocketConnection.prototype.startHeartbeat = function() {
+SSEConnection.prototype.startHeartbeat = function() {
   // Do nothing - no heartbeat in tests
 };
 
-// Mock WebSocket
-class MockWebSocket {
+// Mock EventSource for SSE
+class MockEventSource {
+  static CONNECTING = 0;
+  static OPEN = 1;
+  static CLOSED = 2;
+
   constructor(url) {
     this.url = url;
-    this.readyState = 0;
+    this.readyState = MockEventSource.CONNECTING;
     this.onopen = null;
     this.onmessage = null;
     this.onerror = null;
-    this.onclose = null;
 
     // Simulate connection after a short delay
     setTimeout(() => {
-      this.readyState = 1;
+      this.readyState = MockEventSource.OPEN;
       if (this.onopen) {
         this.onopen();
       }
 
-      // Send welcome message
-      setTimeout(() => {
-        if (this.onmessage) {
-          this.onmessage({ data: JSON.stringify({ type: 'welcome' }) });
-        }
-      }, 10);
-
-      // Send subscription confirmation
-      setTimeout(() => {
-        if (this.onmessage) {
-          this.onmessage({ data: JSON.stringify({ type: 'confirm_subscription' }) });
-        }
-      }, 20);
-
-      // Send initial flags
+      // Send initial flags via SSE (direct format, no ActionCable wrappers)
       setTimeout(() => {
         if (this.onmessage) {
           this.onmessage({
             data: JSON.stringify({
-              message: {
-                flags: {
-                  test_flag: { type: 'boolean', enabled: true, value: true, rules: [] }
-                }
+              flags: {
+                test_flag: { type: 'boolean', enabled: true, value: true, rules: [] }
               }
             })
           });
@@ -62,22 +49,13 @@ class MockWebSocket {
     }, 10);
   }
 
-  send(_data) {
-    // Mock send
-  }
-
   close() {
-    this.readyState = 3;
-    if (this.onclose) {
-      this.onclose({ code: 1000, reason: 'Normal closure' });
+    this.readyState = MockEventSource.CLOSED;
+    if (this.onerror) {
+      this.onerror(new Event('error'));
     }
   }
 }
-
-// Replace global WebSocket with mock in window object
-global.window = {
-  WebSocket: MockWebSocket
-};
 
 describe('Connection Pooling', () => {
   beforeEach(() => {
@@ -85,22 +63,20 @@ describe('Connection Pooling', () => {
     ConnectionPool.clear(true);
     ConnectionPool.setDebug(false);
 
-    // Set up mock WebSocket
-    global.window = {
-      WebSocket: MockWebSocket
-    };
+    // Set up mock EventSource
+    globalThis.EventSource = MockEventSource;
   });
 
   afterEach(() => {
     // Clean up after each test
     ConnectionPool.clear(true);
-    delete global.window;
+    delete globalThis.EventSource;
   });
 
   describe('Basic Connection Sharing', () => {
-    it('multiple clients share the same WebSocket connection', async() => {
+    it('multiple clients share the same SSE connection', async() => {
       const config = {
-        websocketUrl: 'ws://localhost:8080/cable',
+        url: 'http://localhost:8080/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
         debug: false
       };
@@ -129,12 +105,12 @@ describe('Connection Pooling', () => {
 
     it('different configs create different connections', async() => {
       const config1 = {
-        websocketUrl: 'ws://localhost:8080/cable',
+        url: 'http://localhost:8080/cable',
         sdkKey: 'sdk-key-1'
       };
 
       const config2 = {
-        websocketUrl: 'ws://localhost:8080/cable',
+        url: 'http://localhost:8080/cable',
         sdkKey: 'sdk-key-2'
       };
 
@@ -157,7 +133,7 @@ describe('Connection Pooling', () => {
 
     it('shareConnection: false creates dedicated connection', async() => {
       const config = {
-        websocketUrl: 'ws://localhost:8080/cable',
+        url: 'http://localhost:8080/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
         shareConnection: false
       };
@@ -182,7 +158,7 @@ describe('Connection Pooling', () => {
   describe('Connection Lifecycle', () => {
     it('connection closes when last client disconnects', async() => {
       const config = {
-        websocketUrl: 'ws://localhost:8080/cable',
+        url: 'http://localhost:8080/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       };
 
@@ -216,7 +192,7 @@ describe('Connection Pooling', () => {
 
     it('new client receives cached flags immediately', async() => {
       const config = {
-        websocketUrl: 'ws://localhost:8080/cable',
+        url: 'http://localhost:8080/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       };
 
@@ -252,7 +228,7 @@ describe('Connection Pooling', () => {
   describe('Flag Updates', () => {
     it('all clients receive flag updates', async() => {
       const config = {
-        websocketUrl: 'ws://localhost:8080/cable',
+        url: 'http://localhost:8080/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       };
 
@@ -292,19 +268,19 @@ describe('Connection Pooling', () => {
   describe('Custom Pool Keys', () => {
     it('custom connectionPoolKey groups connections', async() => {
       const config1 = {
-        websocketUrl: 'ws://localhost:8080/cable',
+        url: 'http://localhost:8080/cable',
         sdkKey: 'sdk-key-1',
         connectionPoolKey: 'custom-key-1'
       };
 
       const config2 = {
-        websocketUrl: 'ws://localhost:8080/cable',
+        url: 'http://localhost:8080/cable',
         sdkKey: 'sdk-key-2',
         connectionPoolKey: 'custom-key-1'
       };
 
       const config3 = {
-        websocketUrl: 'ws://localhost:8080/cable',
+        url: 'http://localhost:8080/cable',
         sdkKey: 'sdk-key-1',
         connectionPoolKey: 'custom-key-2'
       };
@@ -341,7 +317,7 @@ describe('Connection Pooling', () => {
   describe('Error Handling', () => {
     it('connection errors propagate to all clients', async() => {
       const config = {
-        websocketUrl: 'ws://localhost:8080/cable',
+        url: 'http://localhost:8080/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       };
 
@@ -382,12 +358,12 @@ describe('Connection Pooling', () => {
   describe('Pool Statistics', () => {
     it('getStats returns correct information', async() => {
       const config1 = {
-        websocketUrl: 'ws://localhost:8080/cable',
+        url: 'http://localhost:8080/cable',
         sdkKey: 'sdk-key-1'
       };
 
       const config2 = {
-        websocketUrl: 'ws://localhost:8080/cable',
+        url: 'http://localhost:8080/cable',
         sdkKey: 'sdk-key-2'
       };
 
@@ -426,7 +402,7 @@ describe('Connection Pooling', () => {
   describe('Memory Management', () => {
     it('no memory leaks when creating and destroying many clients', async() => {
       const config = {
-        websocketUrl: 'ws://localhost:8080/cable',
+        url: 'http://localhost:8080/cable',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       };
 
@@ -461,20 +437,18 @@ describe('Connection Pooling', () => {
 describe('Connection Pool Edge Cases', () => {
   beforeEach(() => {
     ConnectionPool.clear(true);
-    // Set up mock WebSocket
-    global.window = {
-      WebSocket: MockWebSocket
-    };
+    // Set up mock EventSource
+    globalThis.EventSource = MockEventSource;
   });
 
   afterEach(() => {
     ConnectionPool.clear(true);
-    delete global.window;
+    delete globalThis.EventSource;
   });
 
   it('handles rapid client creation and destruction', async() => {
     const config = {
-      websocketUrl: 'ws://localhost:8080/cable',
+      url: 'http://localhost:8080/cable',
       sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
     };
 

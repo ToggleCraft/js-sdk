@@ -145,7 +145,7 @@ export class SharedSSEConnection {
       maxReconnectAttempts: this.config.maxReconnectAttempts,
       slowReconnectInterval: this.config.slowReconnectInterval,
       heartbeatInterval: this.config.heartbeatInterval || 300000,
-      heartbeatUrl: this.config.heartbeatUrl,
+      heartbeatDomain: this.config.heartbeatDomain,
       debug: this.debug,
       onMessage: this.handleMessage.bind(this),
       onConnect: this.handleConnect.bind(this),

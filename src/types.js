@@ -5,7 +5,7 @@
 
 /**
  * @typedef {Object} ClientConfig
- * @property {string} websocketUrl - The WebSocket endpoint URL
+ * @property {string} url - The SSE endpoint URL
  * @property {string} sdkKey - The SDK key for authentication
  * @property {boolean} [enableCache=true] - Whether to enable caching
  * @property {'memory'|'localStorage'} [cacheAdapter='memory'] - Cache storage adapter
@@ -13,8 +13,10 @@
  * @property {number} [reconnectInterval=1000] - Initial reconnect interval in ms
  * @property {number} [maxReconnectInterval=30000] - Maximum reconnect interval in ms
  * @property {number} [maxReconnectAttempts=10] - Maximum number of reconnect attempts
- * @property {boolean} [shareConnection=true] - Whether to share WebSocket connections between SDK instances (connection pooling)
+ * @property {boolean} [shareConnection=true] - Whether to share SSE connections between SDK instances (connection pooling)
  * @property {string} [connectionPoolKey] - Custom key for connection pooling (advanced use only)
+ * @property {string} [apiDomain='https://sse.togglecraft.io'] - Full URL (with protocol) for API requests (can be overridden for staging/dev)
+ * @property {string} [heartbeatDomain='https://sse.togglecraft.io'] - Full URL (with protocol) for heartbeat endpoint (can be overridden for staging/dev)
  * @property {boolean} [debug=false] - Enable debug logging
  * @property {boolean} [enableRolloutStagePolling=true] - Enable automatic rollout stage checking
  * @property {number} [rolloutStageCheckInterval=60000] - Interval for checking rollout stages (ms)

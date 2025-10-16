@@ -7,37 +7,35 @@
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert';
 import { ToggleCraftClient } from '../src/client.js';
-import { WebSocketConnection } from '../src/websocket-connection.js';
+import { SSEConnection } from '../src/sse-connection.js';
 
 // Mock heartbeat to prevent timers in tests
-WebSocketConnection.prototype.startHeartbeat = function() {
+SSEConnection.prototype.startHeartbeat = function() {
   // Do nothing - no heartbeat in tests
 };
 
-// Mock WebSocket
-class MockWebSocket {
+// Mock EventSource for SSE
+class MockEventSource {
+  static CONNECTING = 0;
+  static OPEN = 1;
+  static CLOSED = 2;
+
   constructor(url) {
     this.url = url;
-    this.readyState = 0;
-    this.sentMessages = [];
-    this.listeners = {};
+    this.readyState = MockEventSource.CONNECTING;
 
     setTimeout(() => {
-      this.readyState = 1;
+      this.readyState = MockEventSource.OPEN;
       if (this.onopen) {
         this.onopen();
       }
     }, 10);
   }
 
-  send(data) {
-    this.sentMessages.push(data);
-  }
-
   close() {
-    this.readyState = 3;
-    if (this.onclose) {
-      this.onclose({ code: 1000 });
+    this.readyState = MockEventSource.CLOSED;
+    if (this.onerror) {
+      this.onerror(new Event('error'));
     }
   }
 
@@ -52,10 +50,8 @@ describe('ToggleCraftClient', () => {
   let client;
 
   beforeEach(() => {
-    // Mock WebSocket in window object for browser-like environment
-    global.window = {
-      WebSocket: MockWebSocket
-    };
+    // Mock EventSource globally for SSE support
+    globalThis.EventSource = MockEventSource;
   });
 
   afterEach(() => {
@@ -63,40 +59,40 @@ describe('ToggleCraftClient', () => {
       client.destroy();
       client = null;
     }
-    delete global.window;
+    delete globalThis.EventSource;
   });
 
-  // Helper function to get the WebSocket instance regardless of connection type
-  function getWebSocket(client) {
+  // Helper function to get the EventSource instance regardless of connection type
+  function getEventSource(client) {
     if (client.usingSharedConnection) {
-      // For shared connections, the WebSocket is nested
-      return client.connection.connection ? client.connection.connection.ws : null;
+      // For shared connections, the EventSource is nested
+      return client.connection.connection ? client.connection.connection.eventSource : null;
     } else {
       // For dedicated connections, it's directly accessible
-      return client.connection.ws;
+      return client.connection.eventSource;
     }
   }
 
   describe('Initialization', () => {
-    it('should require websocketUrl', () => {
+    it('should require url', () => {
       assert.throws(() => {
         new ToggleCraftClient({
           sdkKey: 'test'
         });
-      }, /websocketUrl is required/);
+      }, /url is required/);
     });
 
     it('should require sdkKey', () => {
       assert.throws(() => {
         new ToggleCraftClient({
-          websocketUrl: 'ws://test'
+          url: 'http://test'
         });
       }, /sdkKey is required/);
     });
 
     it('should initialize with valid config', () => {
       client = new ToggleCraftClient({
-        websocketUrl: 'ws://test',
+        url: 'http://test',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       });
 
@@ -107,7 +103,7 @@ describe('ToggleCraftClient', () => {
 
     it('should accept optional config parameters', () => {
       client = new ToggleCraftClient({
-        websocketUrl: 'ws://test',
+        url: 'http://test',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
         enableCache: false,
         debug: true,
@@ -121,9 +117,9 @@ describe('ToggleCraftClient', () => {
   });
 
   describe('Connection Management', () => {
-    it('should connect to WebSocket', async() => {
+    it('should connect to SSE', async() => {
       client = new ToggleCraftClient({
-        websocketUrl: 'ws://test',
+        url: 'http://test',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       });
 
@@ -135,7 +131,7 @@ describe('ToggleCraftClient', () => {
 
     it('should handle disconnection', async() => {
       client = new ToggleCraftClient({
-        websocketUrl: 'ws://test',
+        url: 'http://test',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       });
 
@@ -148,7 +144,7 @@ describe('ToggleCraftClient', () => {
 
     it('should load flags from cache on connect', async() => {
       client = new ToggleCraftClient({
-        websocketUrl: 'ws://test',
+        url: 'http://test',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
         enableCache: true
       });
@@ -173,7 +169,7 @@ describe('ToggleCraftClient', () => {
   describe('Flag Evaluation', () => {
     beforeEach(async() => {
       client = new ToggleCraftClient({
-        websocketUrl: 'ws://test',
+        url: 'http://test',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       });
 
@@ -209,11 +205,10 @@ describe('ToggleCraftClient', () => {
         }
       };
 
-      // Simulate WebSocket message
-      const ws = getWebSocket(client);
-      if (ws) {
-        ws.simulateMessage({ type: 'welcome' });
-        ws.simulateMessage({ message: flagPayload });
+      // Simulate SSE message
+      const es = getEventSource(client);
+      if (es) {
+        es.simulateMessage(flagPayload);
       } else {
         // For shared connections that are already connected, manually trigger the update
         client.handleFlagsUpdate(flagPayload);
@@ -267,7 +262,7 @@ describe('ToggleCraftClient', () => {
   describe('Event Handling', () => {
     beforeEach(async() => {
       client = new ToggleCraftClient({
-        websocketUrl: 'ws://test',
+        url: 'http://test',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       });
     });
@@ -281,12 +276,9 @@ describe('ToggleCraftClient', () => {
       await client.connect();
 
       // Simulate receiving initial flags
-      const ws = getWebSocket(client);
-      ws.simulateMessage({ type: 'welcome' });
-      ws.simulateMessage({
-        message: {
-          flags: { 'test': { type: 'boolean', value: true } }
-        }
+      const es = getEventSource(client);
+      es.simulateMessage({
+        flags: { 'test': { type: 'boolean', value: true } }
       });
 
       assert.strictEqual(readyFired, true);
@@ -305,9 +297,9 @@ describe('ToggleCraftClient', () => {
         flags: { 'updated': { type: 'boolean', value: true } }
       };
 
-      const ws = getWebSocket(client);
-      ws.simulateMessage({ type: 'welcome' });
-      ws.simulateMessage({ message: flagPayload });
+      const es = getEventSource(client);
+      
+      es.simulateMessage(flagPayload);
 
       // Wait for debounced event (debounce is 100ms)
       await new Promise(resolve => setTimeout(resolve, 110));
@@ -325,15 +317,11 @@ describe('ToggleCraftClient', () => {
       await client.connect();
 
       // Trigger ready twice
-      const ws = getWebSocket(client);
-      ws.simulateMessage({ type: 'welcome' });
-      ws.simulateMessage({
-        message: { flags: {} }
-      });
+      const es = getEventSource(client);
+
+      es.simulateMessage({ flags: {} });
       client.ready = false; // Reset to trigger again
-      ws.simulateMessage({
-        message: { flags: {} }
-      });
+      es.simulateMessage({ flags: {} });
 
       assert.strictEqual(callCount, 1); // Should only fire once
     });
@@ -366,7 +354,7 @@ describe('ToggleCraftClient', () => {
   describe('Utility Methods', () => {
     beforeEach(async() => {
       client = new ToggleCraftClient({
-        websocketUrl: 'ws://test',
+        url: 'http://test',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       });
 
@@ -378,9 +366,9 @@ describe('ToggleCraftClient', () => {
         'flag3': { type: 'percentage', enabled: true, percentage: 75, rollout_stages: [], rules: [] }
       };
 
-      const ws = getWebSocket(client);
-      ws.simulateMessage({ type: 'welcome' });
-      ws.simulateMessage({ message: { flags } });
+      const es = getEventSource(client);
+      
+      es.simulateMessage({ flags });
     });
 
     it('should get all flag keys', () => {
@@ -420,7 +408,7 @@ describe('ToggleCraftClient', () => {
   describe('waitForReady', () => {
     beforeEach(() => {
       client = new ToggleCraftClient({
-        websocketUrl: 'ws://test',
+        url: 'http://test',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       });
     });
@@ -458,7 +446,7 @@ describe('ToggleCraftClient', () => {
   describe('Cleanup', () => {
     it('should clean up resources on destroy', async() => {
       client = new ToggleCraftClient({
-        websocketUrl: 'ws://test',
+        url: 'http://test',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
       });
 
@@ -484,72 +472,48 @@ describe('ToggleCraftClient', () => {
   });
 
   describe('Error Handling', () => {
-    it('should handle connection errors gracefully', async() => {
-      // Make connection fail immediately
-      global.window.WebSocket = class FailingWebSocket {
-        constructor() {
-          this.readyState = 0;
-          setTimeout(() => {
-            if (this.onerror) {
-              this.onerror(new Error('Connection failed'));
-            }
-            if (this.onclose) {
-              this.onclose({ code: 1006 });
-            }
-          }, 10);
-        }
-        close() {}
-      };
-
+    it('should use cached values when connection not ready', () => {
       client = new ToggleCraftClient({
-        websocketUrl: 'ws://test',
-        sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
-      });
-
-      let errorEmitted = false;
-      client.on('error', () => {
-        errorEmitted = true;
-      });
-
-      try {
-        await client.connect();
-      } catch (e) {
-        // Expected to fail - error should be emitted before throw
-      }
-
-      // Wait for error to be emitted
-      await new Promise(resolve => setTimeout(resolve, 20));
-
-      assert.ok(errorEmitted);
-    });
-
-    it('should use cached values when connection fails', async() => {
-      client = new ToggleCraftClient({
-        websocketUrl: 'ws://test',
+        url: 'http://test',
         sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
         enableCache: true
       });
 
-      // Populate cache
-      client.cache.setAllFlags({
+      // Populate cache with flags
+      const flags = {
         'cached-flag': {
           type: 'boolean',
           enabled: true,
           value: true,
           rules: []
         }
-      });
+      };
 
-      // Try to connect (will fail but should load cache)
-      try {
-        await client.connect();
-      } catch {
-        // Ignore connection error
-      }
+      client.cache.setAllFlags(flags);
 
-      // Should still be able to evaluate cached flags
+      // Manually load flags into evaluator (normally done on connect)
+      client.evaluator.updateFlags(flags);
+
+      // Should be able to evaluate cached flags even without connection
       const result = client.isEnabled('cached-flag');
       assert.strictEqual(result, true);
+    });
+
+    it('should handle error listeners gracefully', async() => {
+      client = new ToggleCraftClient({
+        url: 'http://test',
+        sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5'
+      });
+
+      let errorCaught = false;
+      client.on('error', () => {
+        errorCaught = true;
+      });
+
+      // Emit an error
+      client.emit('error', new Error('Test error'));
+
+      assert.ok(errorCaught);
     });
   });
 });

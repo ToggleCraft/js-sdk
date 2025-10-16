@@ -224,23 +224,24 @@ describe('Rollout Stage Polling', () => {
   let client;
 
   beforeEach(() => {
-    global.window = {
-      WebSocket: class MockWebSocket {
-        constructor() {
-          this.readyState = 0;
-          setTimeout(() => {
-            this.readyState = 1;
-            if (this.onopen) {
-              this.onopen();
-            }
-          }, 10);
-        }
-        send() {}
-        close() {
-          this.readyState = 3;
-          if (this.onclose) {
-            this.onclose({ code: 1000 });
+    globalThis.EventSource = class MockEventSource {
+      static CONNECTING = 0;
+      static OPEN = 1;
+      static CLOSED = 2;
+
+      constructor() {
+        this.readyState = MockEventSource.CONNECTING;
+        setTimeout(() => {
+          this.readyState = MockEventSource.OPEN;
+          if (this.onopen) {
+            this.onopen();
           }
+        }, 10);
+      }
+      close() {
+        this.readyState = MockEventSource.CLOSED;
+        if (this.onerror) {
+          this.onerror(new Event('error'));
         }
       }
     };
@@ -250,12 +251,12 @@ describe('Rollout Stage Polling', () => {
     if (client) {
       client.destroy();
     }
-    delete global.window;
+    delete globalThis.EventSource;
   });
 
   it('should detect rollout stage changes', async() => {
     client = new ToggleCraftClient({
-      websocketUrl: 'ws://test',
+      url: 'http://test',
       sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
       rolloutStageCheckInterval: 100 // Fast polling for test
     });
@@ -306,7 +307,7 @@ describe('Rollout Stage Polling', () => {
 
   it('should not poll when disabled', async() => {
     client = new ToggleCraftClient({
-      websocketUrl: 'ws://test',
+      url: 'http://test',
       sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
       enableRolloutStagePolling: false
     });
@@ -318,7 +319,7 @@ describe('Rollout Stage Polling', () => {
 
   it('should stop polling on disconnect', async() => {
     client = new ToggleCraftClient({
-      websocketUrl: 'ws://test',
+      url: 'http://test',
       sdkKey: 'tc_test_4338668fc78633ec1ba3bc1af07f5eb5',
       rolloutStageCheckInterval: 100
     });
