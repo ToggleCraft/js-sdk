@@ -35,7 +35,9 @@ export class ConnectionPool {
     }
 
     // Generate key from connection parameters
-    const { url, sdkKey } = config;
+    // Support both url and _url (for internal testing)
+    const url = config.url || config._url || 'https://sse.togglecraft.io';
+    const { sdkKey } = config;
     return `${url}:${sdkKey}`;
   }
 

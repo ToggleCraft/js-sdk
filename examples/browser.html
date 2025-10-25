@@ -123,10 +123,8 @@
   <div class="flag-evaluation">
     <h2>Configuration</h2>
     <div>
-      <label>WebSocket URL: <input type="text" id="wsUrl" value="ws://localhost:8080/cable" style="width: 300px;"></label>
-    </div>
-    <div>
-      <label>SDK Key: <input type="text" id="sdkKey" value="demo-sdk-key" placeholder="your-sdk-key" style="width: 300px;"></label>
+      <label>SDK Key: <input type="text" id="sdkKey" value="demo-sdk-key" placeholder="your-sdk-key" style="width: 300px;"></label><br>
+      <small style="color: #666; margin-left: 5px;">Get your SDK key from the ToggleCraft dashboard</small>
     </div>
     <div style="margin-top: 15px;">
       <button id="connectBtn" onclick="connect()">Connect</button>
@@ -161,7 +159,6 @@
 
     // Make functions available globally for onclick handlers
     window.connect = async function() {
-      const wsUrl = document.getElementById('wsUrl').value;
       const sdkKey = document.getElementById('sdkKey').value;
 
       if (!sdkKey) {
@@ -172,12 +169,13 @@
       try {
         logMessage('Initializing client...');
 
+        // Initialize ToggleCraft client
+        // The SDK connects to production SSE server automatically
         client = new ToggleCraftClient({
-          websocketUrl: wsUrl,
-          sdkKey: sdkKey,
-          enableCache: true,
+          sdkKey: sdkKey,           // Your SDK key from ToggleCraft dashboard
+          enableCache: true,        // Enable localStorage caching for offline support
           cacheAdapter: 'localStorage',
-          debug: true
+          debug: true               // Enable console logging for this example
         });
 
         // Set up event listeners
@@ -206,7 +204,7 @@
           updateConnectionStatus('Reconnecting...', false);
         });
 
-        logMessage('Connecting to WebSocket...');
+        logMessage('Connecting to SSE server...');
         await client.connect();
 
         document.getElementById('connectBtn').disabled = true;

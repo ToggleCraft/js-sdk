@@ -44,7 +44,9 @@ export class SSEConnection {
    * @param {Function} [options.onError] - Error handler
    */
   constructor(options) {
-    this.baseUrl = options.url.replace(/\/cable$/, ''); // Remove /cable if present
+    // Support both url and _url (for internal testing)
+    const url = options.url || options._url || 'https://sse.togglecraft.io';
+    this.baseUrl = url.replace(/\/cable$/, ''); // Remove /cable if present
     this.sseUrl = `${this.baseUrl}/events`;
     this.sdkKey = options.sdkKey;
     this.reconnectInterval = options.reconnectInterval || 1000;

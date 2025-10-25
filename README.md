@@ -33,15 +33,62 @@ yarn add @togglecraft/js-sdk
 </script>
 ```
 
-### Node.js Requirements
+## Requirements
 
-For Node.js environments, the SDK automatically detects and loads the `eventsource` package for SSE support. Install it as a dependency:
+### System Requirements
 
-```bash
-npm install eventsource
+- **Node.js 14.0+** for ES Modules support
+- **Browser with native EventSource support** (Chrome 61+, Firefox 60+, Safari 11+, Edge 79+)
+- For Node.js environments, install the `eventsource` package for SSE support:
+  ```bash
+  npm install eventsource
+  ```
+
+### CommonJS Projects
+
+This SDK is **ESM-only** (ES Modules). If you're using CommonJS (older Node.js projects with `require()`), you have two options:
+
+#### Option 1: Use Dynamic Import (Recommended)
+
+```javascript
+// ❌ Won't work
+const { ToggleCraftClient } = require('@togglecraft/js-sdk');
+
+// ✅ Use dynamic import instead
+async function setupClient() {
+  const { ToggleCraftClient } = await import('@togglecraft/js-sdk');
+  const client = new ToggleCraftClient({
+    sdkKey: 'your-sdk-key'
+  });
+  return client;
+}
+
+// Usage
+setupClient().then(client => {
+  // Use client here
+});
 ```
 
-**Note:** The SDK will attempt to auto-load this package when running in Node.js. If the package is not installed, you'll receive a helpful error message when connecting.
+#### Option 2: Migrate to ES Modules
+
+Add `"type": "module"` to your `package.json`:
+
+```json
+{
+  "type": "module"
+}
+```
+
+Then use standard ESM imports:
+
+```javascript
+// your-file.mjs or your-file.js (with "type": "module")
+import { ToggleCraftClient } from '@togglecraft/js-sdk';
+
+const client = new ToggleCraftClient({
+  sdkKey: 'your-sdk-key'
+});
+```
 
 ## Quick Start
 
@@ -52,7 +99,6 @@ import { ToggleCraftClient } from '@togglecraft/js-sdk';
 
 // Initialize client
 const client = new ToggleCraftClient({
-  url: 'http://localhost:8080',
   sdkKey: 'your-sdk-key',
   enableCache: true,
   cacheAdapter: 'localStorage'
@@ -82,7 +128,6 @@ if (client.isInPercentage('gradual-rollout', { user: currentUser })) {
 import { ToggleCraftClient } from '@togglecraft/js-sdk';
 
 const client = new ToggleCraftClient({
-  url: 'http://your-server:8080',
   sdkKey: 'your-sdk-key',
   enableCache: true,
   cacheAdapter: 'memory' // Use memory cache in Node.js
@@ -98,35 +143,46 @@ if (client.isEnabled('feature-flag', context)) {
 
 ## Configuration Options
 
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `sdkKey` | string | **required** | Your SDK key from ToggleCraft dashboard |
+| `enableCache` | boolean | `true` | Enable flag caching |
+| `cacheAdapter` | string | `'memory'` | Cache adapter: `'memory'` or `'localStorage'` |
+| `cacheTTL` | number | `300000` | Cache TTL in milliseconds (5 minutes) |
+| `reconnectInterval` | number | `1000` | Initial reconnect interval in ms |
+| `maxReconnectInterval` | number | `30000` | Maximum reconnect interval for exponential backoff |
+| `maxReconnectAttempts` | number | `10` | Max fast reconnection attempts before slow mode |
+| `slowReconnectInterval` | number | `60000` | Slow reconnection interval after max attempts |
+| `shareConnection` | boolean | `true` | Share SSE connections between instances |
+| `connectionPoolKey` | string | `undefined` | Custom connection pool key (advanced use only) |
+| `enableRolloutStagePolling` | boolean | `true` | Enable automatic rollout stage checking |
+| `rolloutStageCheckInterval` | number | `60000` | Interval for checking rollout stages in ms |
+| `fetchJitter` | number | `1500` | Maximum jitter in ms for fetch requests |
+| `debug` | boolean | `false` | Enable debug logging |
+
+**Example:**
+
 ```javascript
 const client = new ToggleCraftClient({
   // Required
-  url: 'http://localhost:8080',               // SSE server URL
-  sdkKey: 'your-sdk-key',                     // Your SDK key
+  sdkKey: 'your-sdk-key',              // Your SDK key from dashboard
 
   // Optional - Caching
-  enableCache: true,                          // Enable caching (default: true)
-  cacheAdapter: 'memory',                     // 'memory' or 'localStorage' (default: 'memory')
-  cacheTTL: 300000,                          // Cache TTL in ms (default: 5 minutes)
+  enableCache: true,
+  cacheAdapter: 'localStorage',        // Use localStorage in browser
+  cacheTTL: 300000,                    // 5 minutes
 
   // Optional - Connection
-  reconnectInterval: 1000,                     // Initial reconnect interval in ms (default: 1s)
-  maxReconnectInterval: 30000,                // Maximum reconnect interval for exponential backoff (default: 30s)
-  maxReconnectAttempts: 10,                   // Max fast reconnection attempts before slow mode (default: 10)
-  slowReconnectInterval: 60000,               // Slow reconnection interval after max attempts (default: 60s)
-  shareConnection: true,                      // Share SSE connections between instances (default: true)
-  connectionPoolKey: undefined,               // Custom connection pool key (advanced use only)
-  apiDomain: 'https://sse.togglecraft.io',   // Full URL for API requests (default: https://sse.togglecraft.io)
-  heartbeatDomain: 'https://sse.togglecraft.io',  // Full URL for heartbeat endpoint (default: https://sse.togglecraft.io)
-
-  // Optional - Rollout Stage Polling
-  enableRolloutStagePolling: true,          // Auto-detect rollout stage changes (default: true)
-  rolloutStageCheckInterval: 60000,         // Check interval in ms (default: 60 seconds)
+  reconnectInterval: 1000,
+  maxReconnectInterval: 30000,
+  shareConnection: true,
 
   // Optional - Debugging
-  debug: false                               // Enable debug logging
+  debug: true                          // Enable for troubleshooting
 });
 ```
+
+The SDK automatically connects to the production ToggleCraft servers. No server URL configuration is needed.
 
 ## API Reference
 
@@ -382,44 +438,20 @@ const client = new ToggleCraftClient({
 
 ### API and Heartbeat Domain Configuration
 
-By default, both API requests and heartbeats are sent to the production URL `https://sse.togglecraft.io`. For staging or development environments, you can override these:
-
-```javascript
-const client = new ToggleCraftClient({
-  url: 'http://localhost:8080',
-  sdkKey: 'your-sdk-key',
-  apiDomain: 'http://localhost:3000',        // For API flag fetches
-  heartbeatDomain: 'http://localhost:3000'   // For heartbeat requests
-});
-
-// Or for staging
-const stagingClient = new ToggleCraftClient({
-  url: 'https://sse-staging.example.com',
-  sdkKey: 'your-sdk-key',
-  apiDomain: 'https://api-staging.togglecraft.io',
-  heartbeatDomain: 'https://api-staging.togglecraft.io'
-});
-```
-
-**Note:**
-- API requests: `{apiDomain}/api/v1/flags/{project}/{env}/v/{version}`
-- Heartbeat requests: `{heartbeatDomain}/api/v1/heartbeat`
-- Both URLs should include the protocol (http:// or https://)
+The SDK automatically connects to the production ToggleCraft servers at `https://sse.togglecraft.io` for both SSE connections and API requests. No configuration is needed for standard usage.
 
 ### Connection Pooling
 
-By default, the SDK automatically shares SSE connections between multiple client instances with the same `url` and `sdkKey`. This reduces resource usage and improves performance when you have multiple SDK instances in your application.
+By default, the SDK automatically shares SSE connections between multiple client instances with the same `sdkKey`. This reduces resource usage and improves performance when you have multiple SDK instances in your application.
 
 ```javascript
 // These two instances will share the same SSE connection
 const client1 = new ToggleCraftClient({
-  url: 'http://localhost:8080',
   sdkKey: 'my-sdk-key',
   shareConnection: true  // default
 });
 
 const client2 = new ToggleCraftClient({
-  url: 'http://localhost:8080',
   sdkKey: 'my-sdk-key',
   shareConnection: true  // default
 });
@@ -432,7 +464,6 @@ const client2 = new ToggleCraftClient({
 
 ```javascript
 const client = new ToggleCraftClient({
-  url: 'http://localhost:8080',
   sdkKey: 'my-sdk-key',
   shareConnection: false  // Use dedicated connection
 });
@@ -466,7 +497,6 @@ The SDK uses a **hybrid reconnection approach** that never gives up trying to re
 **Configuration:**
 ```javascript
 const client = new ToggleCraftClient({
-  url: 'http://localhost:8080',
   sdkKey: 'my-sdk-key',
   maxReconnectAttempts: 10,      // Fast attempts before slow mode
   slowReconnectInterval: 60000,  // Slow mode interval (60 seconds)
@@ -491,7 +521,6 @@ The SDK automatically detects when scheduled rollout stages become active. This 
 
 ```javascript
 const client = new ToggleCraftClient({
-  url: 'http://localhost:8080',
   sdkKey: 'my-sdk-key',
   enableRolloutStagePolling: true,      // default
   rolloutStageCheckInterval: 60000      // 60 seconds (default)
@@ -528,7 +557,6 @@ The SDK will automatically detect and apply these percentage changes as each sta
 **Disabling automatic polling:**
 ```javascript
 const client = new ToggleCraftClient({
-  url: 'http://localhost:8080',
   sdkKey: 'my-sdk-key',
   enableRolloutStagePolling: false  // Disable automatic checks
 });
@@ -543,7 +571,6 @@ import { useEffect, useState } from 'react';
 import { ToggleCraftClient } from '@togglecraft/js-sdk';
 
 const client = new ToggleCraftClient({
-  url: 'http://localhost:8080',
   sdkKey: 'your-sdk-key'
 });
 
@@ -587,7 +614,6 @@ function MyComponent() {
 import { ToggleCraftClient } from '@togglecraft/js-sdk';
 
 const flagClient = new ToggleCraftClient({
-  url: 'http://localhost:8080',
   sdkKey: process.env.TOGGLECRAFT_SDK_KEY
 });
 

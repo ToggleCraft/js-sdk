@@ -17,14 +17,12 @@ export class ToggleCraftClient {
    * @param {import('./types.js').ClientConfig} config - Client configuration
    */
   constructor(config) {
-    if (!config.url) {
-      throw new Error('url is required');
-    }
     if (!config.sdkKey) {
       throw new Error('sdkKey is required');
     }
 
     this.config = {
+      url: 'https://sse.togglecraft.io', // Production SSE server
       enableCache: true,
       cacheAdapter: 'memory',
       cacheTTL: 300000, // 5 minutes
@@ -40,6 +38,11 @@ export class ToggleCraftClient {
       apiDomain: 'https://sse.togglecraft.io', // Full URL for API requests (can override for staging/dev)
       ...config
     };
+
+    // Support _url for internal testing (undocumented)
+    if (config._url) {
+      this.config.url = config._url;
+    }
 
     // Initialize components
     this.evaluator = new Evaluator();
