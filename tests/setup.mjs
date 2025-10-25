@@ -64,11 +64,11 @@ globalThis.fetch = async function mockFetch(url, options) {
       status: 200,
       statusText: 'OK',
       headers: new Map([['content-type', 'application/json']]),
-      json: async () => ({
+      json: async() => ({
         success: true,
         timestamp: new Date().toISOString()
       }),
-      text: async () => 'OK'
+      text: async() => 'OK'
     };
   }
 
@@ -80,11 +80,11 @@ globalThis.fetch = async function mockFetch(url, options) {
       status: 200,
       statusText: 'OK',
       headers: new Map([['content-type', 'application/json']]),
-      json: async () => ({
+      json: async() => ({
         version: 1,
         flags: {}
       }),
-      text: async () => '{"version":1,"flags":{}}'
+      text: async() => '{"version":1,"flags":{}}'
     };
   }
 
@@ -100,8 +100,8 @@ globalThis.fetch = async function mockFetch(url, options) {
     status: 200,
     statusText: 'OK',
     headers: new Map(),
-    json: async () => ({}),
-    text: async () => ''
+    json: async() => ({}),
+    text: async() => ''
   };
 };
 

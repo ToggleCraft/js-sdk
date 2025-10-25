@@ -20,7 +20,7 @@ async function ensureEventSource() {
       // Try to dynamically import the eventsource package
       const EventSourceModule = await import('eventsource');
       globalThis.EventSource = EventSourceModule.default || EventSourceModule;
-    } catch (e) {
+    } catch (_e) {
       // Polyfill not available - will throw helpful error in constructor
     }
   }
