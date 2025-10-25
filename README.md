@@ -272,40 +272,48 @@ client.off('flagsUpdated', handler);
 
 ## Evaluation Context
 
-The context object provides data for rule evaluation:
+The context object provides data for rule evaluation. ToggleCraft uses three main categories:
+
+- **`user`** - Properties about the user/account
+- **`request`** - Properties about the HTTP request
+- **`device`** - Properties about the client device
 
 ```javascript
 const context = {
   user: {
+    // Standard user properties
     id: 'user-123',
     email: 'user@example.com',
     name: 'John Doe',
     plan: 'premium',
     created_at: '2023-01-01',
-    custom_attributes: {
-      beta_tester: true,
-      company_size: 'enterprise'
-    }
+
+    // Custom user properties (any attributes you need)
+    role: 'admin',
+    company_id: 'acme-corp',
+    subscription_tier: 'enterprise',
+    beta_tester: true,
+    experiment_group: 'variant_a'
   },
   request: {
+    // Request properties
     ip: '192.168.1.1',
     country: 'US',
     region: 'CA',
-    user_agent: 'Mozilla/5.0...'
+    user_agent: 'Mozilla/5.0...',
+    referer: 'https://example.com'
   },
   device: {
+    // Device properties
     type: 'mobile',
     os: 'iOS',
     browser: 'Safari',
     version: '15.0'
-  },
-  custom: {
-    // Any custom properties
-    ab_test_group: 'A',
-    session_id: 'xyz-123'
   }
 };
 ```
+
+**Note:** You can add any custom properties to `user`, `request`, or `device` objects. The SDK evaluates all properties using dot notation (e.g., `user.role`, `request.country`, `device.os`).
 
 ## Flag Types
 
