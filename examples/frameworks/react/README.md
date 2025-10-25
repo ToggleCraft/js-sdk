@@ -1,35 +1,30 @@
 # React Integration for ToggleCraft
 
-Custom React hooks for seamless ToggleCraft feature flag integration.
+Production-ready React hooks for seamless ToggleCraft feature flag integration.
 
-## Installation
+## Quick Start
+
+### 1. Install SDK
 
 ```bash
 npm install @togglecraft/js-sdk react
 ```
 
-## Setup
-
-### 1. Copy the hooks file
-
-Copy `useToggleCraft.js` to your project:
+### 2. Download hooks file
 
 ```bash
-cp examples/frameworks/react/useToggleCraft.js src/hooks/useToggleCraft.js
+# Download from GitHub (examples not included in npm package)
+curl -o src/hooks/useToggleCraft.js https://raw.githubusercontent.com/togglecraft/js-sdk/main/examples/frameworks/react/useToggleCraft.js
 ```
 
-### 2. Initialize the client
-
-Initialize ToggleCraft once in your app (e.g., `App.jsx` or `main.jsx`):
+### 3. Initialize client
 
 ```javascript
 // App.jsx
 import { initToggleCraft } from './hooks/useToggleCraft';
 
-// Initialize on app mount
 initToggleCraft({
-  sdkKey: import.meta.env.VITE_TOGGLECRAFT_SDK_KEY,
-  debug: import.meta.env.DEV
+  sdkKey: import.meta.env.VITE_TOGGLECRAFT_SDK_KEY
 });
 
 function App() {
@@ -37,33 +32,33 @@ function App() {
 }
 ```
 
-## Usage Examples
+### 4. Use in components
 
-### Boolean Flags
-
-```javascript
+```jsx
 import { useFeatureFlag } from './hooks/useToggleCraft';
 
 function MyComponent() {
   const { enabled, isReady } = useFeatureFlag('new-feature', {
-    user: {
-      id: currentUser.id,
-      email: currentUser.email,
-      plan: 'enterprise'
-    }
+    user: { id: currentUser.id }
   });
 
-  if (!isReady) {
-    return <div>Loading...</div>;
-  }
-
+  if (!isReady) return <Loading />;
   return enabled ? <NewFeature /> : <OldFeature />;
 }
 ```
 
+## Available Hooks
+
+- **`useFeatureFlag(flagKey, context?, defaultValue?)`** - Boolean flags
+- **`useVariant(flagKey, context?, defaultVariant?)`** - Multivariate flags
+- **`usePercentageFlag(flagKey, context?, defaultValue?)`** - Percentage rollouts
+- **`useAllFlags()`** - Get all flag keys (for debug/admin UIs)
+
+## More Examples
+
 ### Multivariate Flags
 
-```javascript
+```jsx
 import { useVariant } from './hooks/useToggleCraft';
 
 function PricingPage() {
@@ -74,288 +69,52 @@ function PricingPage() {
   if (!isReady) return <Loading />;
 
   switch (variant) {
-    case 'variant-a':
-      return <PricingTableA />;
-    case 'variant-b':
-      return <PricingTableB />;
-    case 'variant-c':
-      return <PricingTableC />;
-    default:
-      return <DefaultPricing />;
+    case 'variant-a': return <PricingTableA />;
+    case 'variant-b': return <PricingTableB />;
+    default: return <DefaultPricing />;
   }
 }
 ```
 
 ### Percentage Rollouts
 
-```javascript
+```jsx
 import { usePercentageFlag } from './hooks/useToggleCraft';
 
 function BetaFeature() {
   const { inPercentage, isReady } = usePercentageFlag('gradual-rollout', {
-    user: { id: currentUser.id }  // Required for consistent hashing
-  });
-
-  if (!isReady) return <Loading />;
-
-  return inPercentage ? (
-    <div className="beta-badge">
-      <NewUI />
-    </div>
-  ) : (
-    <LegacyUI />
-  );
-}
-```
-
-### Access All Flags (Debug/Admin)
-
-```javascript
-import { useAllFlags } from './hooks/useToggleCraft';
-
-function FeatureFlagDebugger() {
-  const { flagKeys, isReady } = useAllFlags();
-
-  if (!isReady) return <div>Loading flags...</div>;
-
-  return (
-    <div>
-      <h3>Active Feature Flags ({flagKeys.length})</h3>
-      <ul>
-        {flagKeys.map(key => (
-          <li key={key}>
-            <code>{key}</code>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-```
-
-## Advanced Patterns
-
-### Conditional Rendering with Loading States
-
-```javascript
-function Feature() {
-  const { enabled, isReady } = useFeatureFlag('feature-x');
-
-  if (!isReady) {
-    return <FeatureSkeleton />;
-  }
-
-  if (!enabled) {
-    return null;  // Don't render anything
-  }
-
-  return <FeatureContent />;
-}
-```
-
-### Using with TypeScript
-
-```typescript
-import { useFeatureFlag, useVariant } from './hooks/useToggleCraft';
-
-interface User {
-  id: string;
-  email: string;
-  plan: 'free' | 'pro' | 'enterprise';
-}
-
-interface FeatureProps {
-  user: User;
-}
-
-function Feature({ user }: FeatureProps) {
-  const { enabled, isReady } = useFeatureFlag('premium-feature', {
-    user: {
-      id: user.id,
-      plan: user.plan
-    }
-  });
-
-  if (!isReady) return <Loading />;
-
-  return enabled ? <PremiumContent /> : <FreeContent />;
-}
-```
-
-### Combining Multiple Flags
-
-```javascript
-function Dashboard() {
-  const newDashboard = useFeatureFlag('new-dashboard');
-  const analyticsWidget = useFeatureFlag('analytics-widget');
-  const aiAssistant = useFeatureFlag('ai-assistant');
-
-  if (!newDashboard.isReady || !analyticsWidget.isReady || !aiAssistant.isReady) {
-    return <DashboardSkeleton />;
-  }
-
-  return (
-    <div>
-      {newDashboard.enabled ? <NewDashboard /> : <LegacyDashboard />}
-      {analyticsWidget.enabled && <AnalyticsWidget />}
-      {aiAssistant.enabled && <AIAssistantPanel />}
-    </div>
-  );
-}
-```
-
-### React Router Integration
-
-```javascript
-import { useFeatureFlag } from './hooks/useToggleCraft';
-import { Navigate } from 'react-router-dom';
-
-function ProtectedRoute({ children }) {
-  const { enabled, isReady } = useFeatureFlag('beta-access', {
     user: { id: currentUser.id }
   });
 
-  if (!isReady) {
-    return <RouteLoadingSpinner />;
-  }
-
-  if (!enabled) {
-    return <Navigate to="/coming-soon" replace />;
-  }
-
-  return children;
-}
-
-// In your router
-<Route
-  path="/beta"
-  element={
-    <ProtectedRoute>
-      <BetaFeature />
-    </ProtectedRoute>
-  }
-/>
-```
-
-## Performance Considerations
-
-### Avoid Inline Context Objects
-
-```javascript
-// ❌ BAD - Creates new object on every render
-function BadExample() {
-  const { enabled } = useFeatureFlag('flag', {
-    user: { id: '123' }  // New object every render!
-  });
-}
-
-// ✅ GOOD - Memoize or define outside component
-function GoodExample({ userId }) {
-  const context = useMemo(() => ({
-    user: { id: userId }
-  }), [userId]);
-
-  const { enabled } = useFeatureFlag('flag', context);
-}
-
-// ✅ BETTER - Pass stable reference
-function BetterExample() {
-  const user = useUser();  // Stable reference from context
-  const context = useMemo(() => ({
-    user: { id: user.id }
-  }), [user.id]);
-
-  const { enabled } = useFeatureFlag('flag', context);
+  if (!isReady) return <Loading />;
+  return inPercentage ? <NewUI /> : <LegacyUI />;
 }
 ```
 
-### Cleanup
+## Performance Tip
 
-The hooks automatically clean up event listeners when components unmount. No manual cleanup needed!
+Memoize context to avoid unnecessary re-renders:
 
-## Troubleshooting
+```jsx
+const context = useMemo(() => ({
+  user: { id: currentUser.id }
+}), [currentUser.id]);
 
-### Hook returns default values
-
-**Problem:** `isReady` is always `false` and `enabled` is always the default value.
-
-**Solution:** Make sure you called `initToggleCraft()` before using hooks:
-
-```javascript
-// ❌ Wrong - hooks used before init
-function App() {
-  const { enabled } = useFeatureFlag('test');  // Won't work!
-
-  useEffect(() => {
-    initToggleCraft({ sdkKey: '...' });  // Too late
-  }, []);
-}
-
-// ✅ Correct - init before component tree
-initToggleCraft({ sdkKey: '...' });
-
-function App() {
-  const { enabled } = useFeatureFlag('test');  // Works!
-}
+const { enabled } = useFeatureFlag('my-flag', context);
 ```
 
-### Context changes not triggering updates
+## Complete Documentation
 
-**Problem:** Flag doesn't re-evaluate when context changes.
+For comprehensive guides including:
+- Advanced patterns (React Router integration, TypeScript, combining flags)
+- Performance optimization
+- Troubleshooting
+- Full API reference
 
-**Solution:** Make sure context is properly memoized or passed as a stable reference. The hooks use `JSON.stringify()` to detect context changes.
+**[📖 View Full React Integration Guide →](../../../docs/FRAMEWORKS.md#react)**
 
-## API Reference
+## Related Documentation
 
-### `initToggleCraft(config)`
-
-Initialize the ToggleCraft client. Call once at app startup.
-
-**Parameters:**
-- `config.sdkKey` (string, required) - Your SDK key
-- `config.debug` (boolean, optional) - Enable debug logging
-
-**Returns:** `ToggleCraftClient` instance
-
-### `useFeatureFlag(flagKey, context, defaultValue)`
-
-Hook for boolean feature flags.
-
-**Parameters:**
-- `flagKey` (string, required) - Flag identifier
-- `context` (object, optional) - Evaluation context
-- `defaultValue` (boolean, optional) - Default value (default: false)
-
-**Returns:** `{ enabled: boolean, isReady: boolean }`
-
-### `useVariant(flagKey, context, defaultVariant)`
-
-Hook for multivariate flags.
-
-**Parameters:**
-- `flagKey` (string, required) - Flag identifier
-- `context` (object, optional) - Evaluation context
-- `defaultVariant` (string|null, optional) - Default variant (default: null)
-
-**Returns:** `{ variant: string|null, isReady: boolean }`
-
-### `usePercentageFlag(flagKey, context, defaultValue)`
-
-Hook for percentage rollout flags.
-
-**Parameters:**
-- `flagKey` (string, required) - Flag identifier
-- `context` (object with user.id, required) - Must include `user.id` for consistent hashing
-- `defaultValue` (boolean, optional) - Default value (default: false)
-
-**Returns:** `{ inPercentage: boolean, isReady: boolean }`
-
-### `useAllFlags()`
-
-Hook to get all available flag keys.
-
-**Returns:** `{ flagKeys: string[], isReady: boolean }`
-
-## License
-
-MIT
+- [Main README](../../../README.md) - SDK getting started
+- [API Reference](../../../docs/API.md) - Complete API docs
+- [Troubleshooting](../../../docs/TROUBLESHOOTING.md) - Common issues

@@ -35,7 +35,7 @@ export class ToggleCraftClient {
       enableRolloutStagePolling: true,
       rolloutStageCheckInterval: 60000, // 60 seconds
       fetchJitter: 1500, // Max jitter in ms (0-1500ms) to prevent thundering herd on updates
-      apiDomain: 'https://sse.togglecraft.io', // Full URL for API requests (can override for staging/dev)
+      apiDomain: 'https://togglecraft.io', // Full URL for API requests (can override for staging/dev)
       ...config
     };
 
@@ -112,7 +112,6 @@ export class ToggleCraftClient {
         maxReconnectInterval: this.config.maxReconnectInterval,
         maxReconnectAttempts: this.config.maxReconnectAttempts,
         slowReconnectInterval: this.config.slowReconnectInterval,
-        heartbeatInterval: this.config.heartbeatInterval || 300000, // 5 minutes
         heartbeatDomain: this.config.heartbeatDomain,
         debug: this.config.debug,
         onMessage: this.handleFlagsUpdate.bind(this),

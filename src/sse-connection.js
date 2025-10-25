@@ -35,8 +35,7 @@ export class SSEConnection {
    * @param {number} [options.maxReconnectInterval=30000] - Maximum reconnect interval
    * @param {number} [options.maxReconnectAttempts=10] - Max fast reconnection attempts
    * @param {number} [options.slowReconnectInterval=60000] - Slow reconnection interval
-   * @param {number} [options.heartbeatInterval=300000] - Heartbeat interval (5 minutes)
-   * @param {string} [options.heartbeatDomain=https://sse.togglecraft.io] - Full URL (with protocol) for heartbeat endpoint
+   * @param {string} [options.heartbeatDomain=https://togglecraft.io] - Full URL (with protocol) for heartbeat endpoint
    * @param {boolean} [options.debug=false] - Enable debug logging
    * @param {Function} [options.onMessage] - Message handler
    * @param {Function} [options.onConnect] - Connection handler
@@ -55,9 +54,9 @@ export class SSEConnection {
     this.slowReconnectInterval = options.slowReconnectInterval || 60000;
     this.debug = options.debug || false;
 
-    // Heartbeat configuration
-    this.heartbeatInterval = options.heartbeatInterval || 5 * 60 * 1000; // 5 minutes
-    this.heartbeatDomain = options.heartbeatDomain || 'https://sse.togglecraft.io';
+    // Heartbeat configuration (fixed at 5 minutes)
+    this.heartbeatInterval = 5 * 60 * 1000; // 5 minutes (not configurable)
+    this.heartbeatDomain = options.heartbeatDomain || 'https://togglecraft.io';
     this.heartbeatTimer = null;
 
     // Callbacks
