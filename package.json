@@ -1,6 +1,6 @@
 {
   "name": "@togglecraft/js-sdk",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "JavaScript SDK for ToggleCraft feature flag management with SSE (Server-Sent Events)",
   "main": "src/index.js",
   "types": "types/index.d.ts",

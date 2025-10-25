@@ -250,10 +250,11 @@ export class ToggleCraftClient {
       changed_flag: data.changed_flag
     });
 
-    // Apply jitter to prevent thundering herd
-    // When thousands of clients receive version update simultaneously,
-    // jitter spreads out the fetch requests over 0-1500ms
-    const jitter = generateJitter(this.config.fetchJitter);
+    // Apply jitter to prevent thundering herd, but ONLY on subsequent updates
+    // On initial connection (currentVersion === null), fetch immediately for best UX
+    // On updates (currentVersion !== null), jitter spreads out requests over 0-1500ms
+    const isInitialConnection = this.currentVersion === null;
+    const jitter = isInitialConnection ? 0 : generateJitter(this.config.fetchJitter);
 
     if (jitter > 0) {
       this.log(`Applying ${jitter}ms jitter before fetching to prevent thundering herd`);
